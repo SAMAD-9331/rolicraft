@@ -136,6 +136,15 @@ group('the options screen stays as designed');
   ok('no Customize HUD / Texture Pack / Resolution / Fullscreen rows survive',
     !/id="hcm"|id="hopts"|id="tm"|id="tx_file"/.test(html)
     && !/'(tex|hud|fs|res)'/.test(optdef), optdef.match(/'(tex|hud|fs|res)'/) || '');
+  // The options list was nine toggles of grey buttons on a phone screen. Only the
+  // settings people actually change are left; the rest keep their defaults in code.
+  const keys = [...optdef.matchAll(/\['(\w+)'/g)].map(m => m[1]);
+  ok('Options is down to the five settings people change',
+    keys.join(',') === 'rd,fov,sens,sound,shader', keys.join(','));
+  const dropped = ['autojump', 'split', 'bob', 'wind', 'fancy', 'weather', 'cycle', 'coords'];
+  ok('dropped toggles are pinned to their old defaults, twice',
+    dropped.every(k => (html.match(new RegExp('OPT\\.' + k + '\\s*=\\s*(true|false)', 'g')) || []).length >= 2),
+    dropped.filter(k => (html.match(new RegExp('OPT\\.' + k + '\\s*=\\s*(true|false)', 'g')) || []).length < 2).join(','));
   ok('Force Update is reachable by a hidden gesture',
     /getElementById\('logo'\)[\s\S]{0,400}?forceUpdate\(\)/.test(html));
 }
@@ -156,6 +165,15 @@ group('textures and screen orientation');
   ok('one orientation button lives on the HUD',
     /class="tb" id="rotb"/.test(html) && /\$\('rotb'\)\.addEventListener/.test(html)
     && /function rotateScreen\(\)/.test(html));
+  // A phone HUD had five icons in the top row. Two is the point: the game itself, and the way
+  // out. Camera mode and emotes moved into the pause menu, where they are read as words.
+  const top = html.slice(html.indexOf('id="topbtn"'), html.indexOf('</div></div>', html.indexOf('id="topbtn"')));
+  const tbIds = [...top.matchAll(/class="tb" id="(\w+)"/g)].map(m => m[1]);
+  ok('HUD top row is rotate + chat + pause', tbIds.join(',') === 'rotb,chb,pz', tbIds.join(','));
+  ok('camera and emotes are in the pause menu',
+    /id="p_cam"/.test(html) && /id="p_emo"/.test(html) && /function renderPauseMenu\(\)/.test(html));
+  ok('the removed HUD icons leave no dead handlers',
+    !/\$\('cm'\)|\$\('emo'\)/.test(html));
 }
 
 /* ------------------------------------------------------------------ player avatars */

@@ -59,12 +59,19 @@ https://your-site.vercel.app/?seed=Dragon#seed=-1323778541
 
 ### Options screen
 
-Options keeps only the settings that change how the game plays: render distance, FOV, sensitivity,
-auto jump, split controls, view bobbing, wind, fancy leaves, weather, day/night cycle, sound, show
-coordinates, and the shader preset — plus New World and Done. Render scale is fixed at 200% (the
-renderer still lowers it on its own if a device cannot keep up, and restores it when frames are
-comfortable), and the block texture atlas always ships built in, so no world ever loads with
-half-replaced textures.
+Options is five rows and nothing else: render distance, FOV, sensitivity, sound, and the shader
+preset, plus New World and Done. Auto jump, split controls, view bobbing, wind, fancy leaves,
+weather, day/night cycle and coordinates used to be another eight grey buttons; they are now fixed
+at the values almost everyone left them on (all on, except coordinates), pinned in code so a stored
+save cannot flip them back. Render scale is fixed at 200% (the renderer still lowers it on its own
+if a device cannot keep up, and restores it when frames are comfortable), and the block texture
+atlas always ships built in, so no world ever loads with half-replaced textures.
+
+### The in-game HUD
+
+The top row is three icons: rotate/fullscreen, chat, and the game menu. Camera mode and emotes used
+to sit there too; they are now worded rows in the game menu (`Camera: First Person` /
+`Camera: Third Person` and `Emotes`), which is where you are already looking when you want them.
 
 ### Resilience
 
