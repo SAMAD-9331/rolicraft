@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
+<meta name="rolicraft-build" content="2026-12-11-bootfix">
 <meta name="description" content="Rolicraft voxel sandbox with inventory crafting and a full tool set.">
 <meta property="og:title" content="Rolicraft">
 <meta property="og:description" content="Rolicraft voxel sandbox with inventory crafting and a full tool set.">
@@ -464,6 +465,8 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
   <div class="save-row"><div class="btn half" id="t_import">Import Save</div><div class="btn half" id="t_export">Export Save</div></div>
   <input id="save_file" type="file" accept="application/json,.json" hidden>
   <div class="btn" id="o_new">New World</div>
+  <div class="btn" id="o_upd">Force Update</div>
+  <p id="o_build" style="opacity:.65;font-size:calc(var(--u)*6);margin:0;text-align:center"></p>
  </div>
  <div class="btn" id="o_done">Done</div>
 </div>
@@ -6273,6 +6276,21 @@ function applyHud(uOpt) {
   $('hud').classList.toggle('nostats', OPT.stats === false);
   uiDirty = 1;
 }
+// A page that was cached before a fix shipped keeps running the old code even after a reload,
+// which is exactly how a long-since-fixed boot crash can still appear on a phone.
+// This drops the caches for this origin and re-fetches the page from the network.
+function forceUpdate() {
+  const go = () => { try { location.replace(location.pathname + '?fresh=' + Date.now()); } catch (e) { location.reload(); } };
+  try { toast('Checking for a newer version...', 2); } catch (e) { }
+  const jobs = [];
+  if (window.caches && caches.keys) jobs.push(caches.keys().then(k => Promise.all(k.map(n => caches.delete(n)))).catch(() => 0));
+  try {
+    if (window.navigator && navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      jobs.push(navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).catch(() => 0));
+    }
+  } catch (e) { }
+  Promise.all(jobs).catch(() => 0).then(() => setTimeout(go, 120));
+}
 function openOpts(back) { optsBack = back; renderOpts(); $('o_new').style.display = back === 'title' ? '' : 'none'; newConf = false; $('o_new').textContent = 'New World'; setState('opts'); }
 function texInfo(msg) { $('tx_cur').textContent = 'In use: ' + (texPack ? texPack.name : 'Built-in textures'); $('tx_msg').textContent = msg; }
 function dirtBackground() { const dirt = 'url(' + tileURL('dirt', 0.62) + ')'; document.querySelectorAll('.dirt').forEach(el => { el.style.backgroundImage = dirt; }); }
@@ -7371,6 +7389,12 @@ function bindInput() {
     saveGame(); setState('title');
   });
   tap('o_done', () => setState(optsBack));
+  tap('o_upd', forceUpdate);
+  try {
+    const bm = document.querySelector('meta[name="rolicraft-build"]');
+    const bel = $('o_build');
+    if (bel) bel.textContent = bm ? ('Build ' + bm.getAttribute('content')) : '';
+  } catch (e) { }
   tap('tx_load', () => $('tx_file').click());
   tap('tx_def', () => { useDefaultTextures(); texInfo('Default textures are back'); });
   tap('tx_done', () => openOpts(optsBack));
@@ -11983,5 +12007,4 @@ window.start = start;
 
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a643cfd14a417fbd',t:'MTc5NjMxMzkxNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a643cfd14a417fbd',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body></html>
