@@ -115,6 +115,17 @@ ok('service worker file present', fs.existsSync(path.join(ROOT, 'sw.js')));
   ok('every cached asset exists', listed.length === 0, listed.join(','));
   ok('worker is not atomic on install',
     !/addAll\(/.test(sw) || /catch/.test(sw));
+  // A service worker whose bytes never change is never re-installed, and a phone then keeps
+  // the first build it ever downloaded. That is exactly how a three-week-old options screen
+  // was still showing on a real device while the server had long since moved on.
+  ok('worker cache name is versioned, not frozen at v2', /const CACHE = 'rolicraft-v[3-9]|rolicraft-v\d{2}/.test(sw), (sw.match(/const CACHE = '([^']+)'/) || [])[1]);
+  ok('a new worker announces itself to open windows',
+    /clients\.matchAll/.test(sw) && /postMessage/.test(sw) && /rolicraft: 'updated'/.test(sw));
+  ok('the page reloads once when a new worker arrives',
+    /rolicraft !== 'updated'/.test(html) && /reloadingForUpdate/.test(html));
+  ok('the page probes the live build and reloads on a mismatch',
+    /function checkRemoteBuild\(\)/.test(html) && /MY_BUILD/.test(html)
+    && /sessionStorage\.setItem\('bc2_buildcheck'/.test(html));
 }
 
 /* ------------------------------------------------------------------ UI restraint */

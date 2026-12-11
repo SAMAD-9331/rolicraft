@@ -166,6 +166,12 @@ its own cache, and it is not affected by whatever the chat app preview did to th
 - `display: fullscreen`, icon set from 48 to 512, plus a maskable icon for Android's shape cropping.
 - The service worker is **network-first for the game page**, so a deploy is picked up immediately and
   the cached copy is only a fallback offline. Icons and the manifest are cache-first.
+- **It also heals itself.** `sw.js` carries a versioned cache name (`rolicraft-v3`), and a new worker
+  announces itself from `activate()`, which makes the page clear its caches and reload once. On top
+  of that, every launch quietly compares the page's build marker against the live one and reloads
+  if they differ. This matters more than it sounds: a service worker whose bytes never change is
+  never re-installed, so a phone can otherwise sit on a build from weeks ago no matter what the
+  server serves. **Bump `CACHE` in `sw.js` on every deploy.**
 - The page keeps the screen awake while playing, so an installed session does not dim mid-game.
 
 ## Seeing an old version?
@@ -173,8 +179,13 @@ its own cache, and it is not affected by whatever the chat app preview did to th
 Everything ships in a single `index.html`, so a cached copy means a cached *game*. Symptoms are
 bugs that were already fixed, or features that are missing — on one browser only.
 
-- **Hold the ROLICRAFT logo on the title screen for three seconds** to clear this site's caches and
-  service worker and reload from the network. It is the fastest fix and needs no computer.
+**Usually you no longer have to do anything.** A new build notices itself: the service worker
+re-installs when `CACHE` changes, and the page compares its build marker with the server on every
+launch. Both paths reload once, on their own.
+
+- If a device is still stuck, **hold the ROLICRAFT logo on the title screen for three seconds** to
+  clear this site's caches and service worker and reload from the network. It is the fastest manual
+  fix and needs no computer.
 - On desktop, `Ctrl`+`Shift`+`R` (`Cmd`+`Shift`+`R` on macOS) forces a fresh fetch.
 - The page carries a build marker in its `<head>` (`<meta name="rolicraft-build">`), so you can always
   confirm which version a device is running by viewing source or by the long-press gesture above.
