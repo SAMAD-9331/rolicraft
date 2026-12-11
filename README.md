@@ -21,9 +21,19 @@ that one file, so `index.html` is the only file you need to deploy.
 A small status line in the corner shows the room, the seed and the player count, e.g.
 `Room: 4242 · Seed 4242 · Online: 2 Players`.
 
-### Controls added for multiplayer
+### Room chat & emotes
 
-- `T` — send a chat message to the room.
+- **Chat button** in the top HUD (or `T` on a keyboard) opens the room chat box. Type a message and
+  hit Enter / Send — every player in the room sees it in the chat log at the bottom-left and as a
+  speech bubble above the sender's character.
+- **Emote button** in the top HUD (or `Y`) opens the emote wheel: 12 emotes (wave, laugh, love, nice,
+  wow, sad, fire, party, sleep, deal, dance, angry). The emote pops above your avatar for everyone.
+- The "typing..." hint shows when another player is composing a message.
+- Chat is relayed by the host, so with 3+ players everyone sees every message.
+- Chat and emotes only work inside a room; singleplayer just tells you to create a world first.
+
+### Other controls
+
 - Double-tap the game title / leave button — leave the room.
 
 ### Resilience

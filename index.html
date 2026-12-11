@@ -350,12 +350,41 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 #hud .sl{width:calc(var(--u)*20);height:calc(var(--u)*20);background:rgba(25,25,25,.48);box-shadow:inset 0 0 0 calc(var(--u)*1) rgba(150,150,150,.95),inset 0 0 0 calc(var(--u)*2) rgba(50,50,50,.55)}
 #hud .sl.sel::after{background:none!important;left:calc(var(--u)*-1);top:calc(var(--u)*-1);width:calc(var(--u)*22);height:calc(var(--u)*22);box-sizing:border-box;border:calc(var(--u)*1.75) solid #fff;box-shadow:0 0 0 calc(var(--u)*.75) rgba(0,0,0,.85),inset 0 0 0 calc(var(--u)*.75) rgba(0,0,0,.6)}
 #hud .sl.more{margin-left:calc(var(--u)*2);background:rgba(25,25,25,.48);box-shadow:inset 0 0 0 calc(var(--u)*1) rgba(150,150,150,.95),inset 0 0 0 calc(var(--u)*2) rgba(50,50,50,.55);flex-direction:row;gap:calc(var(--u)*2)}
+/* ===== room chat + emotes (multiplayer) ===== */
+#chatbox{position:absolute;left:calc(8px + var(--sal));bottom:calc(118px + var(--sab));width:min(56vw,calc(var(--u)*150));display:flex;flex-direction:column;justify-content:flex-end;gap:calc(var(--u)*1.5);pointer-events:none;z-index:6;opacity:0;transition:opacity .35s;overflow:hidden;max-height:38vh}
+#chatbox.on{opacity:1}
+#chatbox .ln{font-size:calc(var(--u)*7.5);line-height:1.18;color:#fff;text-shadow:1px 1px 0 #000,calc(var(--u)*.5) calc(var(--u)*.5) 0 #000;background:rgba(0,0,0,.34);border-left:calc(var(--u)*1.2) solid #7fd4ff;padding:calc(var(--u)*.8) calc(var(--u)*2);border-radius:calc(var(--u)*.7);word-break:break-word;animation:chatIn .18s ease-out}
+#chatbox .ln.me{border-left-color:#9dff7f}
+#chatbox .ln.sys{border-left-color:#ffd166;color:#ffe9b0}
+@keyframes chatIn{from{transform:translateX(calc(var(--u)*-6));opacity:0}to{transform:none;opacity:1}}
+#chatform{position:absolute;left:calc(8px + var(--sal));right:calc(8px + var(--sar));bottom:calc(118px + var(--sab));display:flex;gap:calc(var(--u)*2);align-items:center;z-index:8;padding:calc(var(--u)*2);background:rgba(12,14,17,.88);border:calc(var(--u)*1) solid #4a525c;border-radius:calc(var(--u)*1.5);box-shadow:0 calc(var(--u)*2) calc(var(--u)*6) rgba(0,0,0,.55);max-width:calc(var(--u)*260)}
+#chatform.off{display:none}
+#chathead{font-size:calc(var(--u)*6.5);color:#9fb3c8;white-space:nowrap}
+#chatinput{flex:1 1 auto;min-width:calc(var(--u)*60);background:#1b2026;border:calc(var(--u)*1) solid #59626d;color:#fff;font:inherit;font-size:calc(var(--u)*7.5);padding:calc(var(--u)*1.6) calc(var(--u)*2);border-radius:calc(var(--u)*1);outline:none}
+#chatinput:focus{border-color:#7fd4ff}
+.chatbtn{background:#3a444f;border:calc(var(--u)*1) solid #6b7682;color:#fff;font:inherit;font-size:calc(var(--u)*7);padding:calc(var(--u)*1.6) calc(var(--u)*3);border-radius:calc(var(--u)*1);white-space:nowrap}
+.chatbtn:active{background:#4d5a67}
+#emotewheel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(4,calc(var(--u)*34));gap:calc(var(--u)*2);padding:calc(var(--u)*3);z-index:9;background:rgba(12,14,17,.9);border:calc(var(--u)*1) solid #4a525c;border-radius:calc(var(--u)*2);box-shadow:0 calc(var(--u)*3) calc(var(--u)*9) rgba(0,0,0,.6)}
+#emotewheel.off{display:none}
+#emotewheel .em{width:calc(var(--u)*34);height:calc(var(--u)*34);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*.6);background:#222a32;border:calc(var(--u)*1) solid #4b5560;border-radius:calc(var(--u)*1.4);color:#fff;font-size:calc(var(--u)*6);text-align:center;line-height:1.05}
+#emotewheel .em:active,#emotewheel .em.on{background:#37424e;border-color:#7fd4ff}
+#emotewheel .em b{font-size:calc(var(--u)*13);font-weight:normal;line-height:1}
+#hud.off #chatbox,#hud.off #chatform,#hud.off #emotewheel{display:none!important}
+#hud.screenov #chatbox,#hud.screenov #chatform{display:none!important}
+#emotewheel .emx{grid-column:span 4;height:calc(var(--u)*16);font-size:calc(var(--u)*6.5);background:#3a2a2a;border:calc(var(--u)*1) solid #6b4b4b;border-radius:calc(var(--u)*1.2);color:#ffb3b3;display:flex;align-items:center;justify-content:center}
 </style><script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>window.__peerCdn='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';</script></head><body>
 <div id="net-status" role="status" aria-live="polite"></div>
 <canvas id="c" tabindex="-1"></canvas>
 <div id="vig"></div><div id="uw"></div><div id="hurt"></div>
 <div id="hud" class="off">
+ <div id="chatbox" aria-live="polite"></div>
+ <div id="chatform" class="off">
+  <div id="chathead">Room chat</div>
+  <input id="chatinput" type="text" maxlength="120" placeholder="Message the room..." autocomplete="off" spellcheck="false">
+  <div class="chatbtn" id="chatsend">Send</div>
+ </div>
+ <div id="emotewheel" class="off"></div>
  <div id="cross"></div>
  <div id="dbg"></div>
  <div id="topbtn"><div id="npc_hud_btn" style="display:none"></div><div class="tb" id="cm"><svg viewBox="0 0 16 16"><path fill="none" stroke="#fff" stroke-width="1.5" d="M1 8c2-3.4 4.4-5 7-5s5 1.6 7 5c-2 3.4-4.4 5-7 5S3 11.4 1 8z"/><circle cx="8" cy="8" r="2.5" fill="#fff"/></svg></div><div class="tb" id="emo"><svg viewBox="0 0 16 16"><circle cx="8" cy="3.4" r="2"/><path d="M7 6h2v3.2l2.6 4.3-1.6.9L8 10.8 6 14.4l-1.6-.9L7 9.2zM2 6.2l1-1.3 4 2.3-.6 1.3zM14 6.2l-1-1.3-4 2.3.6 1.3z"/></svg></div><div class="tb" id="chb"><svg viewBox="0 0 16 16"><path d="M2 2.5h12v8H8.6L5 14v-3.5H2z"/></svg></div><div class="tb" id="pz"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v1.8h-11zM2.5 7.1h11v1.8h-11zM2.5 10.7h11v1.8h-11z"/></svg></div></div>
@@ -6136,6 +6165,7 @@ function setState(s) {
   $('hud').classList.toggle('off', s === 'title' || s === 'wm' || s === 'load' || s === 'opts' || s === 'tex' || s === 'shm');
   $('hud').classList.toggle('screenov', s === 'inv' || s === 'che' || s === 'fur' || s === 'npcm');
   if (s === 'inv' || s === 'che' || s === 'fur' || s === 'npcm') { toastT = 0; const t = $('toast'); if (t) t.classList.remove('on'); }
+  if (s !== 'play') { try { netChatHideAll(); } catch (e) { } }
   running = s === 'play' || s === 'dead' || s === 'inv' || s === 'fur' || s === 'che' || s === 'npcm' || (MULTI && s !== 'title' && s !== 'wm' && s !== 'load');
   if (s !== 'play') { releaseInputs(); try { if (document.pointerLockElement) { unlockByGame = true; document.exitPointerLock(); } } catch (e) { } }
   if (prev === 'play' && s !== 'play') saveGame();
@@ -7132,8 +7162,8 @@ function bindInput() {
   addEventListener('keydown', e => {
     audioInit();
     const activeEl = document.activeElement;
-    if (activeEl && (activeEl.id === 'nm_input' || activeEl.id === 'seed_input' || activeEl.id === 'catq')) {
-      if (e.code === 'Escape') { activeEl.blur(); if (state === 'npcm') closeNpcMenu(); if (state === 'wcs') setState('wm'); }
+    if (activeEl && (activeEl.id === 'chatinput' || activeEl.id === 'nm_input' || activeEl.id === 'seed_input' || activeEl.id === 'catq')) {
+      if (e.code === 'Escape') { activeEl.blur(); if (activeEl.id === 'chatinput') netChatClose2(); if (state === 'npcm') closeNpcMenu(); if (state === 'wcs') setState('wm'); }
       else if (e.code === 'Enter' && activeEl.id === 'nm_input') { e.preventDefault(); sendNpcChat(); }
       else if (e.code === 'Enter' && activeEl.id === 'seed_input') { e.preventDefault(); activeEl.blur(); const st = activeEl.value; enterLandscape(); joinSeedWorld('survival', seedFromText(st)); }
       return;
@@ -7144,7 +7174,8 @@ function bindInput() {
       if (state === 'play') setState('pause'); else if (state === 'inv') closeInv(); else if (state === 'che') closeChest(); else if (state === 'npcm') closeNpcMenu(); else if (state === 'fur') closeFurn(); else if (state === 'opts') setState(optsBack); else if (state === 'tex') openOpts(optsBack); else if (state === 'wcs') setState('wm'); else if (state === 'pause') resume();
       return;
     }
-    if (c === 'KeyT' && state === 'play' && NET.role && !e.repeat) { e.preventDefault(); netChatOpen(); return; }
+    if (c === 'KeyT' && state === 'play' && !e.repeat) { e.preventDefault(); netChatOpen2(); return; }
+    if (c === 'KeyY' && state === 'play' && !e.repeat) { e.preventDefault(); netEmoteOpen(); return; }
     if (c === 'KeyE' && state === 'inv') { closeInv(); return; }
     if (c === 'KeyE' && state === 'che') { closeChest(); return; }
     if ((c === 'KeyE' || c === 'Escape') && state === 'fur') { closeFurn(); return; }
@@ -7249,8 +7280,8 @@ function bindInput() {
   joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
   $('bsn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); if (state !== 'play') return; if (!P.flying) { padSneak = !padSneak; uiDirty = 1; } });
   $('bsp').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); if (state !== 'play') return; sprintBtn = !sprintBtn; uiDirty = 1; });
-  $('emo').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); if (state === 'play') { startSwing(); toast('Emote', 1); } });
-  $('chb').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); if (state === 'play') toast('Chat: no other players here', 1.8); });
+  $('emo').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); if (state === 'play') { const w = $('emotewheel'); if (w && !w.classList.contains('off')) netEmoteClose(); else netEmoteOpen(); } });
+  $('chb').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); if (state === 'play') { if (CHAT.open) netChatClose2(); else netChatOpen2(); } });
   // ---- jump / fly buttons
   const hold = (el, key, onTap) => {
     el.addEventListener('pointerdown', e => {
@@ -7266,6 +7297,13 @@ function bindInput() {
   // ---- buttons
   const tap = (id, fn) => $(id).addEventListener('click', e => { e.preventDefault(); if (ghost()) return; audioInit(); sfx('click'); fn(e); });
   /* NPC HUD button removed */
+  $('chatsend').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); const inp = $('chatinput'); if (netChatSend(inp.value)) { inp.value = ''; } netChatClose2(); });
+  $('chatinput').addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); const inp = $('chatinput'); netChatSend(inp.value); netChatClose2(); }
+    else if (e.key === 'Escape') { e.preventDefault(); netChatClose2(); }
+  });
+  $('chatinput').addEventListener('input', () => { netTypingLocal(); });
   $('pz').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); if (state === 'play') { eatClick = true; setTimeout(() => { eatClick = false; }, 60); setState('pause'); } });
   $('cm').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); if (state === 'play') cycleCam(); });
   tap('nm_x', closeNpcMenu);
@@ -9084,10 +9122,19 @@ function netHostData(conn, d, token) {
     const changed = netApplyBlock(x, y, z, v);
     if (changed) netSendAll({ t: 'b', x: x, y: y, z: z, v: v }, conn.peer);
   } else if (t === 'chat') {
-    const tx = String(d.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
+    const tx = String(d.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
     if (!tx) return;
-    netChatLocal((d.name || 'Guest') + ': ' + tx);
-    netSendAll({ t: 'chat', name: String(d.name || 'Guest').slice(0, 16), text: tx }, conn.peer);
+    const who = String(d.name || 'Guest').slice(0, 16);
+    netChatLine(who, tx);
+    const o = others.get(conn.peer); if (o) netBubble(o, tx, false);
+    netSendAll({ t: 'chat', from: conn.peer, name: who, text: tx }, conn.peer);
+  } else if (t === 'em') {
+    const sym = String(d.e || '').slice(0, 8);
+    if (!sym) return;
+    const o = others.get(conn.peer); if (o) netBubble(o, sym, true);
+    netSendAll({ t: 'em', from: conn.peer, e: sym }, conn.peer);
+  } else if (t === 'typ') {
+    netSendAll({ t: 'typ', from: conn.peer, n: String(d.n || 'Guest').slice(0, 16) }, conn.peer);
   } else if (t === 'reqsync') {
     if (!NET.ready) { try { conn.send({ t: 'hello', seed: NET.seed, role: 'host', busy: 1 }); } catch (e) { } }
     else netSnapshot(conn);
@@ -9141,7 +9188,18 @@ function netClientData(d, token) {
   }
   if (t === 'b') { netApplyBlock(d.x | 0, d.y | 0, d.z | 0, d.v | 0); return; }
   if (t === 'st') { const n = d.n | 0; if (n > 0 && n < 1000) NET.remoteCount = n; netStatusTick(); return; }
-  if (t === 'chat') { netChatLocal(String(d.name || 'Host') + ': ' + String(d.text || '')); return; }
+  if (t === 'chat') {
+    const who = String(d.name || 'Host').slice(0, 16), tx = String(d.text || '').slice(0, 120);
+    netChatLine(who, tx);
+    const o = d.from ? others.get(String(d.from)) : null; if (o) netBubble(o, tx, false);
+    return;
+  }
+  if (t === 'em') {
+    const o = d.from ? others.get(String(d.from)) : null;
+    if (o) netBubble(o, String(d.e || '').slice(0, 8), true);
+    return;
+  }
+  if (t === 'typ') { netTypingRemote(String(d.n || 'Host').slice(0, 16)); return; }
   netApply(d);
 }
 function netFinishSync(d, token) {
@@ -9200,6 +9258,7 @@ function netApply(m) {
     if (typeof makeRig === 'function') { o.rig = makeRig(); o.label = netNameLabel(o); }
     if (!o.rig) { others.delete(m.id); return; }   // world not built yet; the next packet will add them
   }
+  o.lastSeen = performance.now();
   o.tx = +m.x; o.ty = +m.y; o.tz = +m.z; o.tyaw = +m.yaw; o.ts = m.s ? 1 : 0;
   o.thy = m.hy === undefined ? +m.yaw : +m.hy; o.tpt = +m.pt || 0; o.it = m.it | 0;
   if (m.sw !== undefined && m.sw !== o.swN) { o.swN = m.sw; if (o.init) o.sw = 0.0001; }
@@ -9221,8 +9280,175 @@ function netNameLabel(o) {
     return sp;
   } catch (e) { return null; }
 }
+// ---------------------------------------------------------------- room chat
+// Every line is drawn in the chat log (bottom-left), kept for a while and, when it comes from
+// a remote player, also popped as a speech bubble above that avatar.
+const CHAT = { lines: [], max: 8, open: false, seen: 0, emote: 0, emoteT: 0, wheelT: 0 };
+const EMOTES = [
+  ['👋', 'Wave'], ['😂', 'Laugh'], ['❤️', 'Love'], ['👍', 'Nice'],
+  ['😮', 'Wow'], ['😢', 'Sad'], ['🔥', 'Fire'], ['🎉', 'Party'],
+  ['😴', 'Sleep'], ['🤝', 'Deal'], ['🕺', 'Dance'], ['😡', 'Angry']
+];
+function chatEl() { return typeof $ === 'function' ? $('chatbox') : null; }
+function netChatLine(who, text, kind) {
+  const box = chatEl(); if (!box) return;
+  const ln = document.createElement('div');
+  ln.className = 'ln' + (kind ? ' ' + kind : '');
+  ln.textContent = kind === 'sys' ? text : (who + ': ' + text);
+  try { box.appendChild(ln); } catch (e) { return; }
+  CHAT.lines.push(ln);
+  while (CHAT.lines.length > CHAT.max) { const old = CHAT.lines.shift(); try { old.remove(); } catch (e) { } }
+  box.classList.add('on');
+  CHAT.seen = performance.now();
+}
+// ---------------------------------------------------------------- speech bubbles
+// one small canvas texture per remote player, redrawn only when the text changes
+function netBubble(o, text, emoji) {
+  if (!o || !o.rig || !o.rig.g) return;
+  try {
+    const key = (emoji ? 'E|' : 'C|') + String(text || '');
+    if (!o.bub) {
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
+      const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.LinearFilter;
+      const sm = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false });
+      const sp = new THREE.Sprite(sm); sp.renderOrder = 16;
+      sp.visible = false; sp.userData.canvas = cv;
+      o.rig.g.add(sp); o.bub = sp; o.bubKey = '';
+    }
+    const sp = o.bub, cv = sp.userData.canvas, g = cv.getContext('2d');
+    if (emoji) {
+      g.clearRect(0, 0, 512, 128);
+      g.font = '92px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(text || ''), 256, 66);
+      sp.scale.set(1.5, 0.38, 1); sp.position.set(0, 3.05, 0);
+    } else {
+      g.clearRect(0, 0, 512, 128);
+      const msg = String(text || '').slice(0, 64);
+      g.font = 'bold 34px MCFont, Courier New, monospace';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const w = Math.min(496, Math.max(96, g.measureText(msg).width + 44));
+      const x = (512 - w) / 2;
+      g.fillStyle = 'rgba(0,0,0,.72)';
+      if (g.roundRect) { g.beginPath(); g.roundRect(x, 12, w, 76, 16); g.fill(); }
+      else g.fillRect(x, 12, w, 76);
+      g.beginPath(); g.moveTo(240, 88); g.lineTo(272, 88); g.lineTo(256, 112); g.closePath(); g.fill();
+      g.fillStyle = '#fff'; g.fillText(msg, 256, 52);
+      sp.scale.set(3.4, 0.85, 1); sp.position.set(0, 2.95, 0);
+    }
+    sp.material.map.needsUpdate = true;
+    sp.visible = true;
+    o.bubKey = key;
+    o.bubUntil = performance.now() + (emoji ? 2600 : 6000);
+  } catch (e) { }
+}
+function netBubbleExpire(o, nowMs) { if (o && o.bub && o.bub.visible && nowMs > (o.bubUntil || 0)) o.bub.visible = false; }
+function netSelfBubble(text) {
+  // our own avatar is only visible in third person; reuse the same bubble helper on it
+  try { if (typeof myRig !== 'undefined' && myRig) netBubble({ rig: myRig }, text, false); } catch (e) { }
+}
+function netSelfEmote(sym) {
+  try {
+    if (!sym) { if (CHAT.selfBub && CHAT.selfBub.bub) CHAT.selfBub.bub.visible = false; return; }
+    if (!CHAT.selfBub) CHAT.selfBub = { rig: null };
+    CHAT.selfBub.rig = (typeof myRig !== 'undefined' && myRig) ? myRig : null;
+    if (CHAT.selfBub.rig) netBubble(CHAT.selfBub, sym, true);
+  } catch (e) { }
+}
 function netChatLocal(line) {
-  try { toast(line, 4); } catch (e) { }
+  // local echo of our own message (the sender never receives its own packet back)
+  const str = String(line || '');
+  const i = str.indexOf(': ');
+  if (i > 0 && i < 20) netChatLine(str.slice(0, i), str.slice(i + 2), 'me');
+  else netChatLine('', str, 'sys');
+  // our own bubble is drawn by the local avatar rig when third person is active
+  try { netSelfBubble(str); } catch (e) { }
+}
+function netChatSend(raw) {
+  const tx = String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (!tx) return false;
+  const me = NET.role === 'host' ? 'Host' : (NET.role === 'client' ? 'Guest' : 'You');
+  if (!NET.role) { netChatLine('', 'Start a world from Create New World to chat with friends', 'sys'); return false; }
+  netChatLocal(me + ': ' + tx);
+  if (NET.role === 'host') { netSendAll({ t: 'chat', name: me, text: tx }); }
+  else if (NET.hostConn && NET.hostConn.open) { try { NET.hostConn.send({ t: 'chat', name: me, text: tx }); } catch (e) { } }
+  return true;
+}
+function netChatOpen2() {
+  const f = $('chatform'), inp = $('chatinput');
+  if (!f || !inp) return;
+  if (NET.role === 'client' && !(NET.hostConn && NET.hostConn.open)) { netChatLine('', 'Still connecting to the host...', 'sys'); return; }
+  f.classList.remove('off');
+  CHAT.open = true;
+  inp.value = '';
+  $('chathead').textContent = NET.role ? ('Room ' + NET.code) : 'Room chat';
+  try { inp.focus(); } catch (e) { }
+  try { if (document.pointerLockElement) { unlockByGame = true; document.exitPointerLock(); } } catch (e) { }
+}
+function netChatClose2() {
+  const f = $('chatform'), inp = $('chatinput');
+  if (!f) return;
+  f.classList.add('off');
+  CHAT.open = false;
+  if (inp) { try { if (inp.blur) inp.blur(); } catch (e) { } inp.value = ''; }
+  if (typeof canvas !== 'undefined' && canvas && canvas.focus) { try { canvas.focus(); } catch (e) { } }
+}
+function netTypingRemote(who) {
+  if (!CHAT.typing) CHAT.typing = {};
+  CHAT.typing[who] = performance.now();
+  const box = chatEl(); if (box) { box.classList.add('on'); }
+  const hint = $('chathead');
+  if (hint && CHAT.open) { hint.textContent = who + ' is typing...'; CHAT.typingHint = who; }
+}
+function netTypingLocal() {
+  if (!NET.role || CHAT.typingT) return;
+  CHAT.typingT = setTimeout(() => { CHAT.typingT = 0; }, 1600);
+  const me = NET.role === 'host' ? 'Host' : 'Guest';
+  const pkt = { t: 'typ', n: me };
+  if (NET.role === 'host') netSendAll(pkt);
+  else if (NET.hostConn && NET.hostConn.open) { try { NET.hostConn.send(pkt); } catch (e) { } }
+}
+// emotes: local bubble + a packet so every other player sees it over our head
+function netEmoteSend(sym) {
+  if (!sym) return;
+  CHAT.emote = sym; CHAT.emoteT = performance.now();
+  try { netSelfEmote(sym); } catch (e) { }
+  const name = String((EMOTES.find(x => x[0] === sym) || [, sym])[1] || sym);
+  if (NET.role) {
+    netChatLine('', (NET.role === 'host' ? 'Host' : 'Guest') + ' ' + name, 'sys');
+    if (NET.role === 'host') netSendAll({ t: 'em', from: netSelfId(), e: sym });
+    else if (NET.hostConn && NET.hostConn.open) { try { NET.hostConn.send({ t: 'em', e: sym }); } catch (e) { } }
+  }
+  netEmoteClose();
+}
+function netEmoteBuild() {
+  const w = $('emotewheel'); if (!w || w.dataset.built) return;
+  w.dataset.built = '1';
+  EMOTES.forEach(([sym, name]) => {
+    const b = document.createElement('div');
+    b.className = 'em'; b.dataset.em = sym;
+    const s = document.createElement('b'); s.textContent = sym;
+    const t = document.createElement('span'); t.textContent = name;
+    b.appendChild(s); b.appendChild(t);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); netEmoteSend(sym); });
+    w.appendChild(b);
+  });
+  const x = document.createElement('div'); x.className = 'emx'; x.textContent = 'Close';
+  x.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); netEmoteClose(); });
+  w.appendChild(x);
+}
+function netEmoteOpen() {
+  netEmoteBuild();
+  const w = $('emotewheel'); if (!w) return;
+  w.classList.remove('off'); CHAT.wheelT = performance.now();
+  try { if (document.pointerLockElement) { unlockByGame = true; document.exitPointerLock(); } } catch (e) { }
+}
+function netEmoteClose() { const w = $('emotewheel'); if (w) w.classList.add('off'); }
+function netChatTick() {
+  const box = chatEl();
+  if (!box) return;
+  if (!CHAT.open && CHAT.lines.length && performance.now() - CHAT.seen > 9000) box.classList.remove('on');
+  // fade the emote bubble on our own avatar
+  if (CHAT.emote && performance.now() - CHAT.emoteT > 2600) { CHAT.emote = 0; try { netSelfEmote(0); } catch (e) { } }
 }
 // ---------------------------------------------------------------- per-frame
 // called from the 20 Hz game loop: drains block changes and refreshes the status text
@@ -9244,6 +9470,7 @@ function netTick() {
   }
 }
 function netFrame(dt) {
+  try { netChatTick(); } catch (e) { }
   if (!NET.role) return;
   dt = (typeof dt === 'number' && dt > 0) ? dt : 0.016;
   // ---- send our own position ~8x per second
@@ -9273,6 +9500,7 @@ function netFrame(dt) {
     poseRig(o.rig, { limb: o.limb, amt: o.amt, headYaw: clamp(wrapPi(o.hy - o.yaw), -1.3, 1.3), pitch: o.pt, swing: o.sw, sneak: o.sn, holding: !!o.it, age: o.age });
     const L = lightAt(o.x, o.y + 1, o.z); o.rig.mat.uniforms.uLight.value.copy(L); o.rig.imat.uniforms.uLight.value.copy(L);
     placeShadow(o.rig.shadow, o.x, o.y, o.z, true);
+    netBubbleExpire(o, nowMs);
     // guests that went silent for 20 s are removed from the scene
     if (nowMs - (o.lastSeen || nowMs) > 20000) { netPeerLeave(o.rig.g.userData.peerId || ''); }
   });
@@ -9281,21 +9509,13 @@ function netSelfId() { try { const p = NET.peer; return (p && p.id) ? p.id : (NE
 // ---------------------------------------------------------------- extra input
 function netLeave() {
   const had = !!NET.role;
+  try { netChatClose2(); netEmoteClose(); CHAT.lines.forEach(l => { try { l.remove(); } catch (e) { } }); CHAT.lines = []; const cb = chatEl(); if (cb) cb.classList.remove('on'); } catch (e) { }
   netReset(NET.token);
   MULTI = false;
   if (had) toast('Left the multiplayer room', 2.5);
 }
-// pressing T lets you type into the room chat (works in the browser page, after a real key press)
-function netChatOpen() {
-  if (!NET.role) { toast('Start a world from Create New World to use multiplayer', 3); return; }
-  const v = window.prompt('Message to the room (' + NET.code + '):', '');
-  if (v == null) return;
-  const tx = String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
-  if (!tx) return;
-  const me = NET.role === 'host' ? 'Host' : 'Guest';
-  if (NET.role === 'host') { netChatLocal(me + ': ' + tx); netSendAll({ t: 'chat', name: me, text: tx }); }
-  else if (NET.hostConn && NET.hostConn.open) { try { NET.hostConn.send({ t: 'chat', name: me, text: tx }); } catch (e) { } }
-}
+// leaving/closing helpers keep the text input clean when a screen closes
+function netChatHideAll() { try { netChatClose2(); netEmoteClose(); } catch (e) { } }
 
 // ------------------------------------------------------------------ game tick (20 per second)
 function tick() {
