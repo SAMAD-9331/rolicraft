@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-11-savefix">
+<meta name="rolicraft-build" content="2026-12-11-cleanup">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -473,10 +473,6 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
   <div class="save-row"><div class="btn half" id="t_import">Import Save</div><div class="btn half" id="t_export">Export Save</div></div>
   <input id="save_file" type="file" accept="application/json,.json" hidden>
   <div class="btn" id="o_new">New World</div>
-  <div class="btn" id="o_install" style="display:none">Install App</div>
-  <p id="o_install_hint" style="display:none;opacity:.7;font-size:calc(var(--u)*6);margin:0;text-align:center;line-height:1.4"></p>
-  <div class="btn" id="o_upd">Force Update</div>
-  <p id="o_build" style="opacity:.65;font-size:calc(var(--u)*6);margin:0;text-align:center"></p>
  </div>
  <div class="btn" id="o_done">Done</div>
 </div>
@@ -6361,6 +6357,20 @@ function initAppMode() {
     }
   } catch (e) { }
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installed = false; refreshInstallUI(); });
+  // Hidden gesture for a stale build: hold the title logo for three seconds. It needs no
+  // button in the UI, which is where it used to sit and get in the way.
+  try {
+    const logo = document.getElementById('logo');
+    if (logo) {
+      let holdT = 0;
+      const start = () => { clearTimeout(holdT); holdT = setTimeout(() => { try { forceUpdate(); } catch (e) { } }, 3000); };
+      const stop = () => clearTimeout(holdT);
+      logo.addEventListener('pointerdown', start);
+      logo.addEventListener('pointerup', stop);
+      logo.addEventListener('pointercancel', stop);
+      logo.addEventListener('pointerleave', stop);
+    }
+  } catch (e) { }
   addEventListener('appinstalled', () => { installEvt = null; installed = true; try { toast('Rolicraft installed\nFind it in your app drawer', 4); } catch (e) { } refreshInstallUI(); });
   addEventListener('load', refreshInstallUI);
   setTimeout(refreshInstallUI, 1500);
@@ -7530,13 +7540,8 @@ function bindInput() {
     saveGame(); setState('title');
   });
   tap('o_done', () => setState(optsBack));
-  tap('o_upd', forceUpdate);
-  tap('o_install', doInstall);
-  try {
-    const bm = document.querySelector('meta[name="rolicraft-build"]');
-    const bel = $('o_build');
-    if (bel) bel.textContent = bm ? ('Build ' + bm.getAttribute('content')) : '';
-  } catch (e) { }
+  // Force Update moved to a long-press on the title logo: it is a rare action and does
+  // not belong in the options list, where it crowded the normal buttons.
   tap('tx_load', () => $('tx_file').click());
   tap('tx_def', () => { useDefaultTextures(); texInfo('Default textures are back'); });
   tap('tx_done', () => openOpts(optsBack));
@@ -9614,6 +9619,9 @@ function netApplyBlock(x, y, z, v) {
 }
 function netApply(m) {
   if (!m || m.t !== 'p' || !m.id) return;
+  // Never draw ourselves as another player. This is what produced the duplicate body:
+  // the host echoed its own position packet back through this function.
+  if (m.id === netSelfId()) return;
   let o = others.get(m.id);
   if (!o) {
     o = { rig: null, name: String(m.id).slice(0, 10), x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, ts: 0, hy: 0, thy: 0, pt: 0, tpt: 0, sn: 0, limb: 0, amt: 0, sw: 0, swN: 0, it: 0, age: Math.random() * 100, init: false, moveK: 0 };
@@ -9842,7 +9850,10 @@ function netFrame(dt) {
     && (NET.role === 'host' || (NET.hostConn && NET.hostConn.open))) {
     NET.lastPos = tickNow;
     const pkt = { t: 'p', x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), yaw: +anim.body.toFixed(2), s: P.sneak ? 1 : 0, hy: +P.yaw.toFixed(2), pt: +P.pitch.toFixed(2), sw: swingN, it: hot[sel] ? hot[sel].id : 0 };
-    if (NET.role === 'host') { pkt.id = netSelfId(); netApply(pkt); netSendAll(pkt); }
+    // Send the packet with our own id so guests know who it belongs to, but do NOT feed
+    // it back into netApply: that call created a second, frozen copy of the player's own
+    // body standing next to them, because netApply has no way to tell "me" from "remote".
+    if (NET.role === 'host') { pkt.id = netSelfId(); netSendAll(pkt); }
     else if (NET.hostConn && NET.hostConn.open) { try { NET.hostConn.send(pkt); } catch (e) { } }
   }
   // ---- smooth remote avatars

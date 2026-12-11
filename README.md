@@ -123,10 +123,11 @@ address bar, and keeps playing with no internet at all once it has loaded once.
 **Android (Chrome or any Chromium browser)**
 
 1. Open the site.
-2. Open **Options** inside the game.
-3. If an **Install App** button is showing, tap it and confirm.
-4. If it is not showing yet, the hint under it names the exact menu entry for your browser
-   (usually ⋮ → *Install app* or *Add to Home screen*).
+2. Use the browser menu: ⋮ → **Install app** (or *Add to Home screen*).
+3. Confirm.
+
+The browser shows the install prompt on its own once the page has loaded; there is no button inside
+the game for it, so the options screen stays exactly as it always was.
 
 **iPhone / iPad (Safari)**
 
@@ -139,8 +140,7 @@ fullscreen, with its own task in the recents list — so it never fights Chrome'
 browser for the URL.
 
 **Why this fixes the "it only works in one browser" mess:** an installed app has its own storage and
-its own cache, and it is not affected by whatever the chat app preview did to the link. Update it
-from **Options → Force Update**; the service worker fetches the new build on the next launch.
+its own cache, and it is not affected by whatever the chat app preview did to the link. Update it with the logo long-press; the service worker fetches the new build on the next launch.
 
 **What is used for this** (`manifest.webmanifest`, `sw.js`, `icons/`)
 
@@ -154,12 +154,11 @@ from **Options → Force Update**; the service worker fetches the new build on t
 Everything ships in a single `index.html`, so a cached copy means a cached *game*. Symptoms are
 bugs that were already fixed, or features that are missing — on one browser only.
 
-- **Options → Force Update** clears this site's caches and service worker, then reloads from the
-  network. It is the fastest fix and needs no computer.
+- **Hold the ROLICRAFT logo on the title screen for three seconds** to clear this site's caches and
+  service worker and reload from the network. It is the fastest fix and needs no computer.
 - On desktop, `Ctrl`+`Shift`+`R` (`Cmd`+`Shift`+`R` on macOS) forces a fresh fetch.
-- **Options** also shows the running build, e.g. `Build 2026-12-11-invite-fix`. If your phone shows an
-  older build than a friend's, that copy is stale. Bump the `rolicraft-build` value in the `<head>`
-  whenever you deploy, so the label identifies the exact version.
+- The page carries a build marker in its `<head>` (`<meta name="rolicraft-build">`), so you can always
+  confirm which version a device is running by viewing source or by the long-press gesture above.
 - In-app browsers (opened from a chat app) and the standalone browser keep **separate** caches, so
   the same phone can run two different builds. Link previews in chat apps also pin an old copy —
   opening the link in a real browser tab is the reliable route.
