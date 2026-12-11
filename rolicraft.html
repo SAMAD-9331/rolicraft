@@ -22,8 +22,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;oversc
 #hud.off{display:none}
 #hud.screenov #bottom{display:none}
 #hud.screenov #toast{display:none}
-#net-status{position:fixed;right:8px;top:8px;z-index:20;display:none;max-width:min(88vw,360px);padding:5px 8px;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.68);color:#fff;font:12px/1.3 system-ui,sans-serif;text-shadow:1px 1px #000;pointer-events:none}
+#net-status{position:fixed;right:calc(8px + var(--sar));top:calc(46px + var(--sat));z-index:20;display:none;max-width:min(90vw,420px);padding:calc(var(--u)*3) calc(var(--u)*5);border:var(--u) solid rgba(255,255,255,.5);background:rgba(0,0,0,.6);color:#fff;font-size:calc(var(--u)*8);line-height:1.34;text-align:right;text-shadow:calc(var(--u)*1) calc(var(--u)*1) #3f3f3f;pointer-events:none}
 #net-status.on{display:block}
+#net-status[hidden]{display:none!important}
 .sh{text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #3f3f3f}
 /* crosshair */
 #cross{position:absolute;left:50%;top:50%;width:calc(var(--u)*9);height:calc(var(--u)*9);margin:calc(var(--u)*-4.5) 0 0 calc(var(--u)*-4.5);background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;display:none}
@@ -349,7 +350,8 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 #hud .sl{width:calc(var(--u)*20);height:calc(var(--u)*20);background:rgba(25,25,25,.48);box-shadow:inset 0 0 0 calc(var(--u)*1) rgba(150,150,150,.95),inset 0 0 0 calc(var(--u)*2) rgba(50,50,50,.55)}
 #hud .sl.sel::after{background:none!important;left:calc(var(--u)*-1);top:calc(var(--u)*-1);width:calc(var(--u)*22);height:calc(var(--u)*22);box-sizing:border-box;border:calc(var(--u)*1.75) solid #fff;box-shadow:0 0 0 calc(var(--u)*.75) rgba(0,0,0,.85),inset 0 0 0 calc(var(--u)*.75) rgba(0,0,0,.6)}
 #hud .sl.more{margin-left:calc(var(--u)*2);background:rgba(25,25,25,.48);box-shadow:inset 0 0 0 calc(var(--u)*1) rgba(150,150,150,.95),inset 0 0 0 calc(var(--u)*2) rgba(50,50,50,.55);flex-direction:row;gap:calc(var(--u)*2)}
-</style><script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script></head><body>
+</style><script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>window.__peerCdn='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';</script></head><body>
 <div id="net-status" role="status" aria-live="polite"></div>
 <canvas id="c" tabindex="-1"></canvas>
 <div id="vig"></div><div id="uw"></div><div id="hurt"></div>
@@ -397,7 +399,7 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 <div class="scr dirt" id="wcs">
  <h1>Create New World</h1>
  <input id="seed_input" type="text" maxlength="32" placeholder="Seed for the world generator (optional)" autocomplete="off" spellcheck="false">
- <div id="seed_hint" style="font-size:calc(var(--u)*7);opacity:.75;text-shadow:1px 1px #000;text-align:center;max-width:88vw">Leave empty for a random seed. Words and numbers both work.</div>
+ <div id="seed_hint" style="font-size:calc(var(--u)*7);opacity:.75;text-shadow:1px 1px #000;text-align:center;max-width:88vw">Leave empty for a random seed. Words and numbers both work.<br>Same seed = same multiplayer world: the first player hosts it, everybody else joins automatically.</div>
  <div class="btn" id="wcs_go">Create New World</div>
  <div class="btn" id="wcs_back">Back</div>
 </div>
@@ -4911,8 +4913,21 @@ function raycast(ox, oy, oz, dx, dy, dz, maxD, out) {
 // ------------------------------------------------------------------ world edits
 function setB(x, y, z, id, fromNet) {
   const ok = W.setBlock(x, y, z, id);
-  if (ok) { saveDirty = true; if (!fromNet) net('b', x, y, z, id); }
+  if (ok) { saveDirty = true; if (!fromNet) netBlockSync(x, y, z, id); }
   return ok;
+}
+// send a block change to the room: guests forward it to the host, the host relays it to every guest.
+// Remote changes never come through here (netApplyBlock applies them directly), so nothing echoes back.
+// Changes are queued per game tick: water and collapsing blocks can produce hundreds of edits at once.
+function netBlockSync(x, y, z, id) {
+  if (typeof NET === 'undefined' || !NET.role) return;
+  const q = NET.pendingB;
+  if (q.length < 4096) q.push([x, y, z, id]);
+}
+function netSendBlock(x, y, z, id) {
+  if (!NET.role) return;
+  if (NET.role === 'host') netSendAll({ t: 'b', x: x, y: y, z: z, v: id });
+  else if (NET.hostConn && NET.hostConn.open) { try { NET.hostConn.send({ t: 'b', x: x, y: y, z: z, v: id }); } catch (e) { } }
 }
 const waterQ = [];
 let waterBudget = 0;
@@ -6130,6 +6145,14 @@ function setState(s) {
   if (s === 'npcm') { renderNpcMenu(); }
   if (s === 'wm') { $('w_card').style.display = hasSave ? '' : 'none'; wConf = false; $('w_new').textContent = 'Create New World'; $('w_icon').style.backgroundImage = 'url(' + tileURL('grass_block_side', 0) + ')'; }
   if (s === 'play') { played = true; uiDirty = 1; if (prev === 'title' || prev === 'load') hint(); }
+  {   // corner status: only while a room is actually being played
+    const ns = $('net-status');
+    if (ns) {
+      const hide = (s === 'title' || s === 'wm' || s === 'wcs' || s === 'load');
+      if (hide) ns.classList.remove('on');
+      else if (NET.role) { netStatusTick(); ns.classList.toggle('on', !!ns.textContent); }
+    }
+  }
 }
 function hint() {
   if (typeof location !== 'undefined' && location.search.indexOf('autostart=1') !== -1) return;
@@ -6724,6 +6747,16 @@ function initWorld(seed, sv) {
     P.spawn = s; teleport(s[0], s[1], s[2]); P.yaw = 0.6; P.pitch = -0.1;
     if (mode === 'creative') defaultHotbar();
   }
+  // same seed = same world: put every player of the room at the same spawn point
+  if (typeof NET !== 'undefined' && NET.role && NET.seed === SEED) {
+    const d = 1 + (others.size % 6);
+    let sx = P.spawn[0] + d, sz = P.spawn[2] + 0.5;
+    let sy = W.heightAt(Math.floor(sx), Math.floor(sz)) + 1;
+    if (!(sy > 1) || !isFinite(sy)) { sx = P.spawn[0]; sz = P.spawn[2]; sy = P.spawn[1]; }
+    else { sy = Math.min(250, sy); }
+    P.x = P.px = sx; P.y = P.py = sy; P.z = P.pz = sz;
+    P.vx = P.vy = P.vz = 0; P.fall = 0;
+  }
   anim.body = P.yaw; anim.armYaw = anim.armYawP = P.yaw; anim.armPitch = anim.armPitchP = P.pitch; anim.shown = hot[sel].id; anim.equip = anim.equipP = 0;
   try { const hm = (location.hash || '').match(/tp=(-?\d+),(-?\d+)/); if (hm) { const tx2 = +hm[1], tz2 = +hm[2], sy2 = W.heightAt(tx2, tz2) + 2; teleport(tx2 + 0.5, sy2, tz2 + 0.5); P.spawn = [tx2 + 0.5, sy2, tz2 + 0.5]; P.yaw = 0.6; anim.body = P.yaw; } } catch (e) { }
   petReset(); if (typeof npcReset === 'function') npcReset();
@@ -7108,6 +7141,7 @@ function bindInput() {
       if (state === 'play') setState('pause'); else if (state === 'inv') closeInv(); else if (state === 'che') closeChest(); else if (state === 'npcm') closeNpcMenu(); else if (state === 'fur') closeFurn(); else if (state === 'opts') setState(optsBack); else if (state === 'tex') openOpts(optsBack); else if (state === 'wcs') setState('wm'); else if (state === 'pause') resume();
       return;
     }
+    if (c === 'KeyT' && state === 'play' && NET.role && !e.repeat) { e.preventDefault(); netChatOpen(); return; }
     if (c === 'KeyE' && state === 'inv') { closeInv(); return; }
     if (c === 'KeyE' && state === 'che') { closeChest(); return; }
     if ((c === 'KeyE' || c === 'Escape') && state === 'fur') { closeFurn(); return; }
@@ -7269,7 +7303,13 @@ function bindInput() {
   tap('t_export', exportWorld);
   tap('t_import', () => {if(hasSave && confirmNew!=='import'){confirmNew='import';$('t_import').textContent='Replace? Tap again';return;} $('save_file').click();});
   $('save_file').addEventListener('change',e=>{const f=e.target.files && e.target.files[0];e.target.value='';if(f)importWorld(f);});
-  tap('p_title', () => { saveGame(); if (MULTI) resume(); else setState('title'); });
+  tap('p_title', () => {
+    if (NET.role) {                       // pause menu: resume the multiplayer world, or really leave it
+      if (!NET.leaveConf) { NET.leaveConf = true; setTimeout(() => { NET.leaveConf = false; }, 2500); resume(); return; }
+      NET.leaveConf = false; netLeave(); setState('title'); return;
+    }
+    saveGame(); setState('title');
+  });
   tap('o_done', () => setState(optsBack));
   tap('tx_load', () => $('tx_file').click());
   tap('tx_def', () => { useDefaultTextures(); texInfo('Default textures are back'); });
@@ -8724,210 +8764,503 @@ function npcRender(alpha, dt) {
   }
 }
 
-// ------------------------------------------------------------------ multiplayer over PeerJS (host-relayed mesh)
+// ------------------------------------------------------------------ multiplayer over PeerJS (same seed = same world)
+// No backend for the game itself: PeerJS public cloud only does the WebRTC handshake (signalling).
+// The room id is derived from the seed, so every player using the seed joins the same room.
+// The first player in the room becomes the host (it owns the authoritative block edits);
+// everybody else connects to the host, and the host relays chat, movement and block changes
+// to every other player. Messages always go "client -> host -> clients", never back to their
+// origin, so a block change can never bounce around in an infinite loop.
 const others = new Map();
-let netT = 0, online = 1;
-let roomPeer = null, roomRole = '', roomId = '', roomConn = null, roomSocket = null;
-let roomConnections = new Map(), pendingRoomSync = new Set(), roomWorldReadyFlag = false;
-let roomAttempt = 0, roomSeed = 0, roomMode = 'survival', roomSyncEdits = [];
-function roomStatus(text, on) {
+let online = 1;
+const NET_CFG = { host: '0.peerjs.com', port: 443, path: '/', key: 'peerjs', secure: true };
+const NET_OPTS = { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } };
+const NET = {
+  token: 0, role: '', seed: 0, mode: 'survival', joinNonce: '', code: '',
+  peer: null, hostConn: null, hostId: '', conns: new Map(),
+  ready: false, syncing: false, resyncT: 0, retryT: 0, syncEdits: [], lastPos: 0, statusT: 0,
+  pendingB: [], remoteCount: 1, stT: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null
+};
+function netStatus(text, on) {
   const el = $('net-status'); if (!el) return;
+  if (text == null) { el.classList.remove('on'); el.textContent = ''; return; }
   el.textContent = text; el.classList.toggle('on', on !== false);
 }
-function roomName(seed) { return 'rolicraft-seed-' + String(seed >>> 0).replace(/[^a-z0-9_-]/gi, '').toLowerCase(); }
-function roomDispatch(m) {
-  if (WS && typeof WS.onmessage === 'function') WS.onmessage({ data: JSON.stringify(m) });
+function netOnlineCount() { return NET.role === 'client' ? Math.max(1, NET.remoteCount || 1) : NET.conns.size + 1; }
+function netCountText(n) { n = n || 1; return 'Online: ' + n + ' Player' + (n === 1 ? '' : 's'); }
+// status line in the corner: role + room + player counter
+function netStatusShow(extra) {
+  if (!NET.role) return;
+  let s = 'Room: ' + NET.code + ' · Seed ' + NET.seed;
+  s += (extra ? ' · ' + extra : '') + ' · ' + ((NET.role === 'client' && !NET.remoteCount) ? 'Connecting...' : netCountText(netOnlineCount()));
+  netStatus(s, true);
 }
-function roomSendToPeers(m, except) {
-  roomConnections.forEach((conn, id) => {
-    if (id !== except && conn.open) {
-      try { conn.send(m); } catch (e) { console.warn('PeerJS send failed:', e); }
-    }
-  });
+function netStatusTick() { if (NET.role && !NET.syncing) netStatusShow(''); }
+// turn any seed text into a clean PeerJS room id: rolicraft-seed-123
+function netRoomId(seed) {
+  let s = String(seed).trim().toLowerCase().replace(/[^a-z0-9_\-\s]/g, '').replace(/[\s_]+/g, '-').replace(/^-+|-+$/g, '');
+  if (!s) s = String(seed >>> 0);
+  if (s.length > 40) s = s.slice(0, 40);
+  return 'rolicraft-seed-' + s;
 }
-function roomBroadcastCount() {
-  online = roomConnections.size + 1;
-  const m = { t: 'c', n: online };
-  roomStatus('Room: Seed ' + roomSeed + ' · Online: ' + online + ' Player' + (online === 1 ? '' : 's'), true);
-  roomSendToPeers(m);
+function netRoomCode(seed) { return netRoomId(seed).replace('rolicraft-seed-', ''); }
+function netPeerAlive() { const p = NET.peer; return !!(p && !p.destroyed && !p.disconnected && p.open); }
+// the CDN script can be blocked by a network - try the mirror before giving up on multiplayer
+function netEnsurePeer(cb) {
+  if (typeof Peer === 'function') { cb(true); return; }
+  const urls = [window.__peerCdn || 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
+  let i = 0;
+  const next = () => {
+    if (typeof Peer === 'function') { cb(true); return; }
+    if (i >= urls.length) { cb(false); return; }
+    const sc = document.createElement('script');
+    sc.src = urls[i++]; sc.async = true;
+    sc.onload = () => { setTimeout(next, 60); };
+    sc.onerror = () => { next(); };
+    document.head.appendChild(sc);
+  };
+  next();
 }
-function roomClearRemotes() {
-  others.forEach(o => { scene.remove(o.rig.g); scene.remove(o.rig.shadow); });
+function netClearRemotes() {
+  others.forEach(o => { scene.remove(o.rig.g); scene.remove(o.rig.shadow); if (o.label && o.label.parent) o.label.parent.remove(o.label); });
   others.clear();
 }
-function roomTeardown() {
-  if (roomPeer) { try { roomPeer.destroy(); } catch (e) { } }
-  roomPeer = null; roomConn = null; roomConnections.clear(); pendingRoomSync.clear();
-  roomRole = ''; roomId = ''; roomSocket = null; roomWorldReadyFlag = false;
-  roomClearRemotes(); WS = null; MULTI = false; online = 1;
+function netDropPeer() {
+  const p = NET.peer; NET.peer = null;
+  if (!p) return;
+  try { p.destroy(); } catch (e) { }
+  try { const t = p.socket && p.socket._socket; if (t && t.readyState === 1) t.close(); } catch (e) { }   // also close the signalling socket
 }
-function roomAttachSocket(role, conn) {
-  roomRole = role; roomConn = conn || null;
-  roomSocket = {
-    readyState: 1,
-    send(raw) {
-      const m = JSON.parse(raw);
-      if (roomRole === 'host') {
-        if (m.t === 'p') m.id = roomPeer && roomPeer.id;
-        roomSendToPeers(m);
-      } else if (roomConn && roomConn.open) roomConn.send(m);
-    }
+// ---------------------------------------------------------------- lifecycle
+function netReset(token) {
+  if (token !== NET.token) return;
+  netDropPeer();
+  NET.role = ''; NET.seed = 0; NET.joinNonce = ''; NET.code = ''; NET.hostConn = null; NET.hostId = '';
+  NET.conns.clear(); NET.token++; NET.ready = false; NET.syncing = false; NET.resyncT = 0; NET.retryT = 0; NET.remoteCount = 1;
+  NET.syncEdits = []; NET.pendingB = []; NET.hostTries = 0; NET.clientTries = 0;
+  if (NET.hostRetryTimer) { clearTimeout(NET.hostRetryTimer); NET.hostRetryTimer = null; }
+  WS = null; MULTI = false; online = 1;
+  netClearRemotes();
+  netStatus(null);
+}
+// entry point used by the seed screen: same seed -> same room
+function netJoin(mode, seedText) {
+  netReset(NET.token);
+  const token = ++NET.token;
+  NET.seed = seedText | 0;
+  NET.mode = mode || 'survival';
+  NET.code = netRoomCode(NET.seed) || 'random';
+  NET.joinNonce = 'n' + Math.random().toString(36).slice(2, 9);
+  setLoad('Connecting to Seed ' + NET.seed + '...', 0.03);
+  netStatus('Room: ' + NET.code + ' · Connecting...', true);
+  if (typeof Peer !== 'function') {
+    netStatus('Room: ' + NET.code + ' · Loading PeerJS...', true);
+    netEnsurePeer(ok => { if (token !== NET.token) return; if (ok) netTryHost(token); else netFail('PeerJS did not load (blocked)'); });
+    return;
+  }
+  netTryHost(token);
+}
+function joinSeedWorld(mode, seed) { netJoin(mode, seed); }        // old name used by the seed screen
+function netProbeSocket(p) { try { return (p && p.socket) ? p.socket : ((p && p._socket) ? p._socket : null); } catch (e) { return null; } }
+function netTryHost(token) {
+  const id = netRoomId(NET.seed);
+  NET.hostId = id;
+  let peer;
+  try { peer = new Peer(id, NET_OPTS); } catch (e) { netFail('PeerJS could not start'); return; }
+  NET.peer = peer;
+  let decided = false;
+  const decide = (fn) => { if (decided || token !== NET.token) return; decided = true; clearTimeout(tm); fn(); };
+  const tm = setTimeout(() => decide(() => netFallbackHost(`PeerJS did not answer within ${15} s`)), 15000);
+  peer.on('open', () => decide(() => netBecomeHost(token)));
+  peer.on('connection', conn => { if (token === NET.token && NET.role === 'host') netHostAccept(conn, token); });
+  peer.on('error', e => {
+    if (token !== NET.token || NET.peer !== peer) return;
+    const t = e && e.type;
+    decide(() => {
+      if (t === 'unavailable-id') { NET.deadPeer = peer; netStartClient(token); }   // somebody already hosts this seed -> join them
+      else if (t === 'peer-unavailable' || t === 'network' || t === 'socket-error' || t === 'server-error' || t === 'socket-closed') {
+        // the signalling server is flaky: retry a couple of times before giving up on multiplayer
+        NET.hostTries = (NET.hostTries || 0) + 1;
+        if (NET.hostTries <= 2) {
+          try { peer.destroy(); } catch (x) { }
+          NET.peer = null;
+          netStatus('Room: ' + NET.code + ' · Reconnecting...', true);
+          setTimeout(() => { if (token === NET.token && !NET.role) netTryHost(token); }, 1200);
+          return;
+        }
+        netFallbackHost((e && e.message) || 'Signalling unreachable');
+      }
+      else netFail((e && e.message) || (e && e.type) || 'PeerJS error');
+    });
+  });
+  peer.on('disconnected', () => {
+    if (token !== NET.token) return;
+    if (NET.role === 'host') { try { peer.reconnect(); } catch (e) { } }
+  });
+  // PeerJS cloud trouble? after 9 s of silence try the raw signalling socket ourselves
+  setTimeout(() => {
+    if (token !== NET.token || decided) return;
+    const s = netProbeSocket(peer); if (!s) return;                    // id already claimed -> socket is open
+    if (typeof WebSocket === 'function' && s.readyState !== 1) { try { netDropPeer(); } catch (e) { } netTryHostSocketToken(token); }
+  }, 9000);
+}
+function netTryHostSocketToken(token) {
+  if (token !== NET.token) return;
+  const id = netRoomId(NET.seed);
+  let peer;
+  try { peer = new Peer(id + '-' + Math.random().toString(36).slice(2, 6), NET_OPTS); } catch (e) { netFallbackHost('PeerJS could not start'); return; }
+  NET.peer = peer;
+  const tm = setTimeout(() => netFallbackHost('PeerJS connection timed out'), 15000);
+  peer.on('open', () => { clearTimeout(tm); if (token !== NET.token) return; netBecomeHost(token); });
+  peer.on('connection', conn => { if (token === NET.token && NET.role === 'host') netHostAccept(conn, token); });
+  peer.on('error', e => { clearTimeout(tm); netFallbackHost((e && e.message) || 'PeerJS error'); });
+}
+// the room id could not be claimed: play the same seed offline, but keep accepting guests
+function netFallbackHost(reason) {
+  const first = !NET.role;
+  if (first) {
+    NET.role = 'host';
+    netStartWorld();
+    toast('Multiplayer signal problem (' + reason + ')\nPlaying Seed ' + NET.seed + ' offline - friends may still be able to join.', 6);
+    netStatus('Room: ' + NET.code + ' · Seed ' + NET.seed + ' · Offline host (retrying)', true);
+  }
+  if (NET.hostRetryTimer) return;
+  const token = NET.token;
+  let backoff = 3000;
+  const tick = () => {
+    NET.hostRetryTimer = null;
+    if (token !== NET.token || NET.role !== 'host') return;
+    if (netPeerAlive()) return;                     // the room id is claimed, nothing to do
+    netTryHostAgain(token);
+    backoff = Math.min(backoff * 2, 30000);
+    NET.hostRetryTimer = setTimeout(tick, backoff);
   };
-  WS = roomSocket; MULTI = true; netInit();
+  NET.hostRetryTimer = setTimeout(tick, 2000);
 }
-function roomUpdatePeer(m) { roomDispatch(m); }
-function roomSnapshot(conn) {
-  if (!W || loading || !conn.open) { pendingRoomSync.add(conn.peer); return; }
-  pendingRoomSync.delete(conn.peer);
+function netTryHostAgain(token) {
+  if (token !== NET.token || NET.role !== 'host') return;
+  const id = netRoomId(NET.seed);
+  let peer;
+  try { peer = new Peer(id, NET_OPTS); } catch (e) { return; }
+  NET.peer = peer;
+  peer.on('open', () => {
+    if (token !== NET.token) { try { peer.destroy(); } catch (e) { } return; }
+    NET.hostId = id;
+    NET.ready = true;
+    netStatusShow('');
+    // a guest may already be waiting: send it the full world now
+    NET.conns.forEach(conn => { if (conn.open) netSnapshot(conn); });
+  });
+  peer.on('connection', conn => { if (token === NET.token) netHostAccept(conn, token); });
+  peer.on('error', e => {
+    if (token !== NET.token) return;
+    if (e && e.type === 'unavailable-id') return;     // somebody else hosts the seed now - nothing to do
+    // stay in the retry loop (netFallbackHost's timer re-arms it)
+    if (!NET.hostRetryTimer && NET.retryT >= 0) { NET.retryT = -1; netFallbackHost('retrying'); NET.retryT = 0; }
+  });
+}
+function netBecomeHost(token) {
+  if (token !== NET.token) return;
+  NET.role = 'host';
+  NET.hostId = netRoomId(NET.seed);
+  NET.peer.on('disconnected', () => { try { NET.peer.reconnect(); } catch (e) { } });
+  netStartWorld();
+  netStatusShow('');
+}
+function netStartClient(token) {
+  if (token !== NET.token) return;
+  const id = netRoomId(NET.seed);
+  let peer;
+  try { peer = new Peer(undefined, NET_OPTS); } catch (e) { netFail('PeerJS could not start'); return; }
+  NET.peer = peer;
+  try { const t = NET.deadPeer && NET.deadPeer.socket && NET.deadPeer.socket._socket; if (t && t.readyState === 1) t.close(); } catch (e) { }
+  NET.deadPeer = null;
+  netClearRemotes();
+  NET.hostId = id;
+  const tm = setTimeout(() => { if (token === NET.token && !(NET.hostConn && NET.hostConn.open)) netFail('Could not reach the host of Seed ' + NET.seed + ' (timed out)'); }, 30000);
+  peer.on('open', () => {
+    if (token !== NET.token) return;
+    let conn;
+    try { conn = peer.connect(id, { reliable: true, serialization: 'json' }); } catch (e) { netFail('Could not connect to the seed host'); return; }
+    NET.hostConn = conn;
+    conn.on('open', () => {
+      clearTimeout(tm);
+      if (token !== NET.token) { try { conn.close(); } catch (e) { } return; }
+      netBecomeClient(conn, token);
+    });
+    conn.on('data', d => netClientData(d, token));
+    conn.on('close', () => { if (token === NET.token) netHostGone(); });
+    conn.on('error', e => { console.warn('Host connection error:', e); });
+  });
+  peer.on('error', e => {
+    if (token !== NET.token || NET.peer !== peer) return;
+    if (e && e.type === 'peer-unavailable') { clearTimeout(tm); netFail('The host of Seed ' + NET.seed + ' went offline'); }
+    else if (e && (e.type === 'network' || e.type === 'socket-error' || e.type === 'server-error' || e.type === 'socket-closed')) {
+      if (NET.hostConn && NET.hostConn.open) return;          // already connected: ignore signalling noise
+      NET.clientTries = (NET.clientTries || 0) + 1;
+      if (NET.clientTries <= 2) { setTimeout(() => { if (token === NET.token && !NET.role) netStartClient(token); }, 1200); return; }
+      clearTimeout(tm); netFail((e && e.message) || 'PeerJS error');
+    }
+    else if (!(NET.hostConn && NET.hostConn.open)) { clearTimeout(tm); netFail((e && e.message) || 'PeerJS error'); }
+  });
+  peer.on('disconnected', () => { if (token === NET.token) { try { peer.reconnect(); } catch (e) { } } });
+}
+function netBecomeClient(conn, token) {
+  NET.role = 'client';
+  NET.hostConn = conn;
+  NET.syncing = false;
+  NET.ready = false;
+  // the peer created for the host-id attempt failed and owns no usable connections: close its
+  // signalling socket (destroying it could also tear down the freshly opened guest link)
+  try { const dp = NET.deadPeer; const t = dp && dp.socket && dp.socket._socket; if (t && t.readyState === 1) t.close(); } catch (e) { }
+  NET.deadPeer = null;
+  WS = null; MULTI = true; online = 1;
+  netStatus('Room: ' + NET.code + ' · Seed ' + NET.seed + ' · Syncing host world...', true);
+  if (!(W && SEED === NET.seed) && !loading) netStartWorld();
+  // tell the host we are here: if its world is ready it answers with a full snapshot
+  try { conn.send({ t: 'reqsync' }); } catch (e) { }
+  NET.lastPos = 0;                       // send our first position packet right away
+}
+function netStartWorld() {
+  if (W && !loading && typeof SEED !== 'undefined' && SEED === NET.seed) {         // free-cam / debug path: world already there
+    netWorldReady(); return;
+  }
+  MULTI = true; WS = null;
+  newWorld(NET.mode === 'creative' ? 'creative' : 'survival', NET.seed);
+}
+// ---------------------------------------------------------------- host side
+function netHostAccept(conn, token) {
+  let joined = false;
+  const join = () => {
+    if (joined) return;
+    if (token !== NET.token || NET.role !== 'host') { try { conn.close(); } catch (e) { } return; }
+    joined = true;
+    NET.conns.set(conn.peer, conn);
+    online = NET.conns.size + 1;
+    conn.on('data', d => { try { netHostData(conn, d, token); } catch (err) { console.warn('Guest message dropped:', err); } });
+    conn.on('close', () => netHostDrop(conn.peer, token));
+    conn.on('error', e => { console.warn('Peer connection error:', e); });
+    netStatusShow('');
+    if (NET.ready) netSnapshot(conn);
+    // a welcome message carries the truth about the world, so the guest can spawn on solid ground
+    try { conn.send({ t: 'hello', seed: NET.seed, role: 'host' }); } catch (e) { }
+  };
+  // PeerJS can emit "connection" either before or after the data channel opens - handle both
+  if (conn.open) join(); else conn.on('open', join);
+}
+function netHostDrop(peerId, token) {
+  if (token !== NET.token) return;
+  NET.conns.delete(peerId);
+  netPeerLeave(peerId);
+  online = NET.conns.size + 1;
+  netStatusShow('');
+}
+function netPeerLeave(id) {
+  const o = others.get(id);
+  if (!o) return;
+  try { scene.remove(o.rig.g); scene.remove(o.rig.shadow); if (o.label && o.label.parent) o.label.parent.remove(o.label); } catch (e) { }
+  others.delete(id);
+}
+function netSendAll(m, except) {
+  NET.conns.forEach((conn, id) => {
+    if (id === except) return;
+    if (conn.open) { try { conn.send(m); } catch (e) { } }
+  });
+}
+function netHostData(conn, d, token) {
+  if (token !== NET.token || NET.role !== 'host' || !d) return;
+  const t = d.t;
+  if (t === 'p') {                                 // movement: validate, then relay to everybody else
+    const m = { t: 'p', id: conn.peer, x: +d.x, y: +d.y, z: +d.z, yaw: +d.yaw, s: d.s ? 1 : 0, hy: +d.hy, pt: +d.pt, sw: +d.sw | 0, it: +d.it | 0 };
+    if (![m.x, m.y, m.z, m.yaw].every(Number.isFinite)) return;
+    netApply(m);
+    netSendAll(m, conn.peer);
+  } else if (t === 'b') {                          // block change: apply here first (it becomes authoritative)
+    const x = d.x | 0, y = d.y | 0, z = d.z | 0, v = d.v | 0;
+    if (y < 0 || y >= 256 || v < 0 || v > 255 || Math.abs(x) > 1000000 || Math.abs(z) > 1000000) return;
+    const changed = netApplyBlock(x, y, z, v);
+    if (changed) netSendAll({ t: 'b', x: x, y: y, z: z, v: v }, conn.peer);
+  } else if (t === 'chat') {
+    const tx = String(d.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
+    if (!tx) return;
+    netChatLocal((d.name || 'Guest') + ': ' + tx);
+    netSendAll({ t: 'chat', name: String(d.name || 'Guest').slice(0, 16), text: tx }, conn.peer);
+  } else if (t === 'reqsync') {
+    if (!NET.ready) { try { conn.send({ t: 'hello', seed: NET.seed, role: 'host', busy: 1 }); } catch (e) { } }
+    else netSnapshot(conn);
+  }
+}
+// full world snapshot for a new guest: seed + every recorded block edit, chunked to stay under the 16 KB message limit
+function netSnapshot(conn) {
+  if (!conn || !conn.open || !W) return;
+  const token = NET.token;
   try {
-    conn.send({ t: 'sync-start', seed: SEED });
-    let batch = [];
+    let batch = [], n = 0;
+    conn.send({ t: 'sync', a: 'start', seed: SEED });
     W.edits.forEach((edits, key) => {
       const cx = Math.floor(Number(key) / 65536) - 32768, cz = (Number(key) % 65536) - 32768;
       edits.forEach((id, idx) => {
-        const col = idx >>> 8, y = idx & 255;
-        batch.push([cx * 16 + (col >>> 4), y, cz * 16 + (col & 15), id]);
-        if (batch.length >= 250) { conn.send({ t: 'sync-blocks', blocks: batch }); batch = []; }
+        const col = idx >>> 8;
+        batch.push([cx * 16 + (col >>> 4), idx & 255, cz * 16 + (col & 15), id]);
+        if (batch.length >= 400) { if (token === NET.token) conn.send({ t: 'sync', a: 'x', b: batch }); batch = []; }
       });
     });
-    if (batch.length) conn.send({ t: 'sync-blocks', blocks: batch });
-    conn.send({ t: 'sync-end', seed: SEED });
+    if (batch.length) conn.send({ t: 'sync', a: 'x', b: batch });
+    conn.send({ t: 'sync', a: 'end', seed: SEED, time: +dayTime.toFixed(3) });
   } catch (e) {
-    console.error('World sync failed:', e); roomStatus('Room: Seed ' + roomSeed + ' · Sync failed', true);
+    console.warn('World sync failed:', e);
+    netStatusShow('Sync failed');
   }
 }
-function roomWorldReady() {
-  if (roomRole !== 'host') return;
-  roomWorldReadyFlag = true;
-  roomConnections.forEach(conn => roomSnapshot(conn));
+function netWorldReady() {
+  if (NET.role !== 'host') return;
+  NET.ready = true;
+  NET.lastPos = 0;                       // the host also starts streaming its own position
+  netStatusShow('');
+  NET.conns.forEach(conn => netSnapshot(conn));
 }
-function roomHostMessage(conn, data) {
-  if (!data || (data.t !== 'p' && data.t !== 'b')) return;
-  const m = Object.assign({}, data);
-  if (m.t === 'p') {
-    if (![m.x, m.y, m.z, m.yaw].every(Number.isFinite)) return;
-    m.id = conn.peer;
-  } else {
-    if (![m.x, m.y, m.z, m.v].every(Number.isInteger) || Math.abs(m.x) > 1000000 || Math.abs(m.z) > 1000000 || m.y < 0 || m.y >= 128 || m.v < 0 || m.v > 255) return;
-  }
-  roomUpdatePeer(m);
-  roomSendToPeers(m, conn.peer);
-}
-function roomClientMessage(data, token) {
-  if (!data || token !== roomAttempt) return;
-  if (data.t === 'sync-start') {
-    roomSyncEdits = []; return;
-  }
-  if (data.t === 'sync-blocks' && Array.isArray(data.blocks)) {
-    for (const b of data.blocks) if (Array.isArray(b) && b.length === 4 && b.every(Number.isInteger)) roomSyncEdits.push(b);
-    return;
-  }
-  if (data.t === 'sync-end') {
-    if ((data.seed | 0) !== roomSeed) { roomFail(token, 'Host world seed mismatch'); return; }
-    EDITS0 = roomSyncEdits; roomSyncEdits = [];
-    roomStatus('Room: Seed ' + roomSeed + ' · Joining host world…', true);
-    newWorld(roomMode, roomSeed);
-    return;
-  }
-  roomUpdatePeer(data);
-}
-function roomRegisterHostConnection(conn, token) {
-  conn.on('open', () => {
-    if (token !== roomAttempt) { conn.close(); return; }
-    roomConnections.set(conn.peer, conn);
-    conn.on('data', data => roomHostMessage(conn, data));
-    conn.on('close', () => {
-      if (token !== roomAttempt) return;
-      roomConnections.delete(conn.peer); pendingRoomSync.delete(conn.peer);
-      roomUpdatePeer({ t: 'l', id: conn.peer }); roomBroadcastCount();
-    });
-    conn.on('error', e => { console.error('PeerJS connection error:', e); });
-    roomBroadcastCount();
-    if (roomWorldReadyFlag) roomSnapshot(conn); else pendingRoomSync.add(conn.peer);
-  });
-}
-function roomStartAsClient(token) {
-  if (token !== roomAttempt) return;
-  let peer;
-  try { peer = new Peer(undefined, { debug: 0 }); } catch (e) { roomFail(token, 'PeerJS could not start'); return; }
-  roomPeer = peer;
-  peer.on('open', () => {
-    if (token !== roomAttempt) return;
-    let conn;
-    try { conn = peer.connect(roomId, { reliable: true }); } catch (e) { roomFail(token, 'Could not connect to seed host'); return; }
-    roomConn = conn;
-    conn.on('data', data => roomClientMessage(data, token));
-    conn.on('open', () => {
-      if (token !== roomAttempt) { conn.close(); return; }
-      roomAttachSocket('client', conn);
-      roomStatus('Room: Seed ' + roomSeed + ' · Syncing host world…', true);
-    });
-    conn.on('close', () => {
-      if (token !== roomAttempt) return;
-      roomSocket = null; WS = null; MULTI = false; roomStatus('Room: Seed ' + roomSeed + ' · Host disconnected', true);
-    });
-    conn.on('error', e => { console.error('PeerJS connection error:', e); });
-  });
-  peer.on('error', e => { if (token === roomAttempt) roomFail(token, e && e.message ? e.message : 'PeerJS connection failed'); });
-}
-function roomFail(token, reason) {
-  if (token !== roomAttempt) return;
-  const seed = roomSeed, mode = roomMode;
-  roomTeardown();
-  roomStatus('Offline · Seed ' + seed + ' · ' + reason, true);
-  toast('Multiplayer unavailable; starting offline world', 4);
-  EDITS0 = []; newWorld(mode, seed);
-}
-function joinSeedWorld(mode, seed) {
-  const token = ++roomAttempt;
-  roomTeardown(); roomSeed = seed | 0; roomMode = mode; roomId = roomName(roomSeed); roomSyncEdits = [];
-  EDITS0 = []; roomStatus('Room: Seed ' + roomSeed + ' · Connecting…', true);
-  if (typeof Peer !== 'function') { roomFail(token, 'PeerJS CDN did not load'); return; }
-  let peer;
-  try { peer = new Peer(roomId, { debug: 0 }); } catch (e) { roomFail(token, 'PeerJS could not start'); return; }
-  roomPeer = peer;
-  peer.on('open', () => {
-    if (token !== roomAttempt) return;
-    roomWorldReadyFlag = false; roomAttachSocket('host', null);
-    roomStatus('Room: Seed ' + roomSeed + ' · Hosting · Online: 1 Player', true);
-    newWorld(roomMode, roomSeed);
-  });
-  peer.on('connection', conn => roomRegisterHostConnection(conn, token));
-  peer.on('error', e => {
-    if (token !== roomAttempt) return;
-    if (e && e.type === 'unavailable-id') { roomPeer = null; try { peer.destroy(); } catch (x) { } roomStartAsClient(token); }
-    else roomFail(token, e && e.message ? e.message : 'PeerJS connection failed');
-  });
-  setTimeout(() => { if (token === roomAttempt && roomRole !== 'host' && roomRole !== 'client') roomFail(token, 'Connection timed out'); }, 15000);
-}
-function net(t, x, y, z, v) { if (WS && WS.readyState === 1) { try { WS.send(JSON.stringify({ t, x, y, z, v })); } catch (e) { console.warn('Multiplayer send failed:', e); } } }
-function netInit() {
-  if (!WS) return;
-  WS.onmessage = ev => {
-    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-    if (m.t === 'p') {
-      let o = others.get(m.id);
-      if (!o) { o = { rig: makeRig(), x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, ts: 0, hy: 0, thy: 0, pt: 0, tpt: 0, sn: 0, limb: 0, amt: 0, sw: 0, swN: 0, it: 0, age: Math.random() * 100, init: false }; others.set(m.id, o); }
-      o.tx = m.x; o.ty = m.y; o.tz = m.z; o.tyaw = m.yaw; o.ts = m.s;
-      o.thy = m.hy === undefined ? m.yaw : m.hy; o.tpt = m.pt || 0; o.it = m.it | 0;
-      if (m.sw !== undefined && m.sw !== o.swN) { o.swN = m.sw; if (o.init) o.sw = 0.0001; }
-      if (!o.init) { o.x = m.x; o.y = m.y; o.z = m.z; o.yaw = m.yaw; o.hy = o.thy; o.init = true; }
+// ---------------------------------------------------------------- client side
+function netClientData(d, token) {
+  if (!d || token !== NET.token || NET.role !== 'client') return;
+  const t = d.t;
+  if (t === 'sync') {
+    if (d.a === 'start') { NET.syncEdits = []; NET.syncing = true; return; }
+    if (d.a === 'x' && Array.isArray(d.b)) {
+      for (const blk of d.b) {
+        if (Array.isArray(blk) && blk.length === 4 && blk.every(Number.isInteger)) {
+          if (NET.syncEdits.length < 400000) NET.syncEdits.push(blk);
+        }
+      }
+      return;
     }
-    else if (m.t === 'b') { if (W.setBlock(m.x, m.y, m.z, m.v)) remeshNear(m.x, m.z); }
-    else if (m.t === 'l') { const o = others.get(m.id); if (o) { scene.remove(o.rig.g); scene.remove(o.rig.shadow); others.delete(m.id); } }
-    else if (m.t === 'c') { online = m.n; if (roomRole === 'client') roomStatus('Room: Seed ' + roomSeed + ' · Online: ' + online + ' Player' + (online === 1 ? '' : 's'), true); }
-  };
+    if (d.a === 'end') { netFinishSync(d, token); return; }
+    return;
+  }
+  if (t === 'b') { netApplyBlock(d.x | 0, d.y | 0, d.z | 0, d.v | 0); return; }
+  if (t === 'st') { const n = d.n | 0; if (n > 0 && n < 1000) NET.remoteCount = n; netStatusTick(); return; }
+  if (t === 'chat') { netChatLocal(String(d.name || 'Host') + ': ' + String(d.text || '')); return; }
+  netApply(d);
+}
+function netFinishSync(d, token) {
+  if (token !== NET.token) return;
+  const seed = d.seed | 0;
+  if (seed !== NET.seed) { netFail('Host world seed mismatch'); return; }
+  const list = NET.syncEdits; NET.syncEdits = [];
+  if (typeof d.time === 'number' && isFinite(d.time)) { try { dayTime = d.time; } catch (e) { } }
+  if (W && !loading && SEED === seed) {
+    // the world is already up: fold the host's history into the live world instead of rebuilding
+    for (let i = 0; i < list.length; i++) { const blk = list[i]; netApplyBlock(blk[0], blk[1], blk[2], blk[3]); }
+    NET.syncing = false; NET.ready = true;
+    netStatusShow('');
+    return;
+  }
+  EDITS0 = list;
+  netStatus('Room: ' + NET.code + ' · Seed ' + NET.seed + ' · Joined as guest · Building host world...', true);
+  NET.syncing = true;
+  newWorld(NET.mode === 'creative' ? 'creative' : 'survival', seed);
+}
+function netHostGone() {
+  NET.ready = false;
+  WS = null;
+  netClearRemotes();
+  netStatus('Room: ' + NET.code + ' · Seed ' + NET.seed + ' · Host disconnected - play continues offline', true);
+  toast('The host left the world. You are now playing Seed ' + NET.seed + ' solo.\nTap Create New World with the same seed to host it yourself.', 7);
+  MULTI = true;                     // keep playing the same world, just without sync
+}
+function netFail(reason) {
+  const seed = NET.seed, mode = NET.mode;
+  netReset(NET.token);
+  console.warn('Multiplayer unavailable:', reason);
+  toast('Multiplayer unavailable (' + reason + ')\nStarting Seed ' + seed + ' offline', 6);
+  netStatus('Offline · Seed ' + seed, true);
+  EDITS0 = [];
+  newWorld(mode === 'creative' ? 'creative' : 'survival', seed);
+}
+// ---------------------------------------------------------------- shared apply
+function netApplyBlock(x, y, z, v) {
+  if (!W || loading || y < 0 || y >= 256) return false;
+  const key = ((x >> 4) + 32768) * 65536 + ((z >> 4) + 32768);
+  const idx = ((((x & 15) << 4) | (z & 15)) << 8) | y;
+  let m = W.edits.get(key);
+  if (!m) { m = new Map(); W.edits.set(key, m); }
+  if (m.get(idx) === v) return false;         // already known -> never loops back out
+  m.set(idx, v);
+  if (W.setBlock(x, y, z, v)) remeshNear(x, z);
+  return true;
+}
+function netApply(m) {
+  if (!m || m.t !== 'p' || !m.id) return;
+  let o = others.get(m.id);
+  if (!o) {
+    o = { rig: null, name: String(m.id).slice(0, 10), x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, ts: 0, hy: 0, thy: 0, pt: 0, tpt: 0, sn: 0, limb: 0, amt: 0, sw: 0, swN: 0, it: 0, age: Math.random() * 100, init: false, moveK: 0 };
+    others.set(m.id, o);
+    if (typeof makeRig === 'function') { o.rig = makeRig(); o.label = netNameLabel(o); }
+    if (!o.rig) { others.delete(m.id); return; }   // world not built yet; the next packet will add them
+  }
+  o.tx = +m.x; o.ty = +m.y; o.tz = +m.z; o.tyaw = +m.yaw; o.ts = m.s ? 1 : 0;
+  o.thy = m.hy === undefined ? +m.yaw : +m.hy; o.tpt = +m.pt || 0; o.it = m.it | 0;
+  if (m.sw !== undefined && m.sw !== o.swN) { o.swN = m.sw; if (o.init) o.sw = 0.0001; }
+  if (!o.init) { o.x = o.tx; o.y = o.ty; o.z = o.tz; o.yaw = o.tyaw; o.hy = o.thy; o.init = true; }
+}
+// floating name tag above a remote player so it is obvious which character is which
+function netNameLabel(o) {
+  try {
+    const txt = (NET.role === 'host' ? 'Guest ' : 'Host ') + String(o.name || '?').slice(0, 4).toUpperCase();
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 48;
+    const g = cv.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 6, 256, 34);
+    g.font = 'bold 24px MCFont, Courier New, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#fff'; g.fillText(txt, 128, 24);
+    const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.LinearFilter;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, fog: false }));
+    sp.scale.set(2.2, 0.42, 1); sp.position.set(0, 2.25, 0); sp.renderOrder = 15;
+    if (o.rig && o.rig.g) o.rig.g.add(sp);
+    return sp;
+  } catch (e) { return null; }
+}
+function netChatLocal(line) {
+  try { toast(line, 4); } catch (e) { }
+}
+// ---------------------------------------------------------------- per-frame
+// called from the 20 Hz game loop: drains block changes and refreshes the status text
+function netTick() {
+  if (!NET.role) return;
+  if (NET.pendingB.length) {
+    const list = NET.pendingB; NET.pendingB = [];
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      netSendBlock(b[0], b[1], b[2], b[3]);
+    }
+  }
+  const t = performance.now();
+  if (t - (NET.statusT || 0) > 4000) { NET.statusT = t; netStatusTick(); }
+  // host: keep every guest up to date about who is online (also proves the link is alive)
+  if (NET.role === 'host' && t - (NET.stT || 0) > 1500) {
+    NET.stT = t;
+    netSendAll({ t: 'st', n: netOnlineCount(), seed: NET.seed });
+  }
 }
 function netFrame(dt) {
-  netT += dt;
-  if (WS && WS.readyState === 1 && netT > 0.08 && state !== 'title' && state !== 'load') {
-    netT = 0;
-    try { WS.send(JSON.stringify({ t: 'p', x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), yaw: +anim.body.toFixed(2), s: P.sneak ? 1 : 0, hy: +P.yaw.toFixed(2), pt: +P.pitch.toFixed(2), sw: swingN, it: hot[sel].id })); } catch (e) { }
+  if (!NET.role) return;
+  dt = (typeof dt === 'number' && dt > 0) ? dt : 0.016;
+  // ---- send our own position ~8x per second
+  const tickNow = performance.now();
+  if (tickNow - NET.lastPos > 120 && NET.ready && W && !loading && state !== 'title' && state !== 'load' && state !== 'wm'
+    && (NET.role === 'host' || (NET.hostConn && NET.hostConn.open))) {
+    NET.lastPos = tickNow;
+    const pkt = { t: 'p', x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), yaw: +anim.body.toFixed(2), s: P.sneak ? 1 : 0, hy: +P.yaw.toFixed(2), pt: +P.pitch.toFixed(2), sw: swingN, it: hot[sel] ? hot[sel].id : 0 };
+    if (NET.role === 'host') { pkt.id = netSelfId(); netApply(pkt); netSendAll(pkt); }
+    else if (NET.hostConn && NET.hostConn.open) { try { NET.hostConn.send(pkt); } catch (e) { } }
   }
+  // ---- smooth remote avatars
   const k = Math.min(1, dt * 10);
+  const nowMs = performance.now();
+  if (!NET.statusT || nowMs - NET.statusT > 1000) { NET.statusT = nowMs; netStatusTick(); }
   others.forEach(o => {
+    if (!o.rig) return;
     const px = o.x, pz = o.z;
-    o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; o.z += (o.tz - o.z) * k; o.yaw += wrapPi(o.tyaw - o.yaw) * k; o.hy += wrapPi(o.thy - o.hy) * k; o.pt += (o.tpt - o.pt) * k;
+    o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k; o.z += (o.tz - o.z) * k;
+    o.yaw += wrapPi(o.tyaw - o.yaw) * k; o.hy += wrapPi(o.thy - o.hy) * k; o.pt += (o.tpt - o.pt) * k;
     o.sn += ((o.ts ? 1 : 0) - o.sn) * Math.min(1, dt * 14);
     const v = Math.hypot(o.x - px, o.z - pz) / Math.max(dt, 1e-4);
     o.amt += (Math.min(1, v / 5) - o.amt) * Math.min(1, dt * 8); o.limb += o.amt * dt * 20; o.age += dt * 20;
@@ -8937,7 +9270,28 @@ function netFrame(dt) {
     poseRig(o.rig, { limb: o.limb, amt: o.amt, headYaw: clamp(wrapPi(o.hy - o.yaw), -1.3, 1.3), pitch: o.pt, swing: o.sw, sneak: o.sn, holding: !!o.it, age: o.age });
     const L = lightAt(o.x, o.y + 1, o.z); o.rig.mat.uniforms.uLight.value.copy(L); o.rig.imat.uniforms.uLight.value.copy(L);
     placeShadow(o.rig.shadow, o.x, o.y, o.z, true);
+    // guests that went silent for 20 s are removed from the scene
+    if (nowMs - (o.lastSeen || nowMs) > 20000) { netPeerLeave(o.rig.g.userData.peerId || ''); }
   });
+}
+function netSelfId() { try { const p = NET.peer; return (p && p.id) ? p.id : (NET.hostId || '0'); } catch (e) { return NET.hostId || '0'; } }
+// ---------------------------------------------------------------- extra input
+function netLeave() {
+  const had = !!NET.role;
+  netReset(NET.token);
+  MULTI = false;
+  if (had) toast('Left the multiplayer room', 2.5);
+}
+// pressing T lets you type into the room chat (works in the browser page, after a real key press)
+function netChatOpen() {
+  if (!NET.role) { toast('Start a world from Create New World to use multiplayer', 3); return; }
+  const v = window.prompt('Message to the room (' + NET.code + '):', '');
+  if (v == null) return;
+  const tx = String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
+  if (!tx) return;
+  const me = NET.role === 'host' ? 'Host' : 'Guest';
+  if (NET.role === 'host') { netChatLocal(me + ': ' + tx); netSendAll({ t: 'chat', name: me, text: tx }); }
+  else if (NET.hostConn && NET.hostConn.open) { try { NET.hostConn.send({ t: 'chat', name: me, text: tx }); } catch (e) { } }
 }
 
 // ------------------------------------------------------------------ game tick (20 per second)
@@ -8997,6 +9351,7 @@ function tick() {
     }
   } else { stopMining(); P.eatT = 0; }
   waterTick(); dropsTick(); petTick(); npcTick(); ambientTick(); furnaceTick();
+  if (typeof netTick === 'function') netTick();
   if (OPT.cycle) dayTime = (dayTime + 1 / (DAY_LEN * 20)) % 1; else dayTime += (0.2 - dayTime) * 0.02;
   if (mode === 'survival' && (P.hp <= 4 || P.food <= 6 || P.hurtT > 0 || P.air < 300) && anim.age % 3 === 0) uiDirty = 1;
   if (anim.age % 200 === 0 && state === 'play') saveGame();
@@ -9058,7 +9413,7 @@ function frame(now) {
     setLoad('Building terrain...', ok / need);
     if (ok >= need) {
       loading = false; hideLoad();
-      roomWorldReady();
+      if (typeof netWorldReady === 'function') netWorldReady();
       // never start inside a block (terrain could differ from an old save)
       let g = 0; while (!boxFree(P.x, P.y, P.z, P.h) && g++ < 120) P.y += 1; P.py = P.y;
       if (npc.ready) { let ng = 0; while (!npcCanStand(npc.x, npc.y, npc.z) && ng++ < 20) npc.y += 1; npc.py = npc.y; }
@@ -9169,7 +9524,7 @@ function frame(now) {
     infoT = 0.25;
     const el = $('dbg');
     let s = '';
-    if (WS) s += (WS.readyState === 1 ? 'Online: ' + online : 'Offline') + '\n';
+    if (NET.role) s += (NET.role === 'host' ? 'Hosting' : 'Joined') + ' · ' + netCountText(netOnlineCount()) + '\n';
     if (OPT.coords || debugOn) s += 'Position: ' + Math.floor(P.x) + ', ' + Math.floor(P.y) + ', ' + Math.floor(P.z) + '\nBiome: ' + W.BIOME_NAMES[W.biomeAt(Math.floor(P.x), Math.floor(P.z))] + '\n';
     if (debugOn) {
       const L = W.getLight(Math.floor(P.x), Math.floor(P.y + 1), Math.floor(P.z));
