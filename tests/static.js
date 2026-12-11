@@ -117,6 +117,32 @@ ok('service worker file present', fs.existsSync(path.join(ROOT, 'sw.js')));
     !/addAll\(/.test(sw) || /catch/.test(sw));
 }
 
+/* ------------------------------------------------------------------ UI restraint */
+group('the options screen stays as designed');
+{
+  // Buttons were added to Options while chasing deploy bugs. The player never asked for
+  // them and they crowded the layout, so keep the screen to what it shipped with.
+  const om = html.slice(html.indexOf('id="om"'));
+  const screen = om.slice(0, om.indexOf('</div>\n</div>') + 14);
+  ok('no Install App button in Options', !/id="o_install"/.test(screen));
+  ok('no Force Update button in Options', !/id="o_upd"/.test(screen));
+  ok('no build label under the buttons', !/id="o_build"/.test(screen));
+  const ids = [...screen.matchAll(/id="([^"]+)"/g)].map(m => m[1]);
+  ok('Options still has its original controls',
+    ['opts', 't_import', 't_export', 'o_new', 'o_done'].every(i => ids.includes(i)), ids.join(','));
+  ok('Force Update is reachable by a hidden gesture',
+    /getElementById\('logo'\)[\s\S]{0,400}?forceUpdate\(\)/.test(html));
+}
+
+/* ------------------------------------------------------------------ player avatars */
+group('the player is drawn once');
+{
+  ok('host does not feed its own packet back into netApply',
+    !/pkt\.id = netSelfId\(\); netApply\(pkt\)/.test(html));
+  ok('netApply refuses the local player id',
+    /function netApply\(m\)[\s\S]{0,420}?m\.id === netSelfId\(\)\) return/.test(html));
+}
+
 /* ------------------------------------------------------------------ summary */
 console.log('\n' + (failures ? failures + ' CHECK(S) FAILED' : 'ALL STATIC CHECKS PASSED'));
 process.exit(failures ? 1 : 0);
