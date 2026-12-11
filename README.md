@@ -49,3 +49,20 @@ A small status line in the corner shows the room, the seed and the player count,
 
 Import the repository, keep the framework preset as **Other**, and deploy. `index.html` is served
 at the site root; no build step and no environment variables are required.
+
+### Does multiplayer work once it is hosted?
+
+Yes. Multiplayer runs entirely in the browser: PeerJS (WebRTC) is loaded from a CDN and the
+signalling server is PeerJS's public cloud (`0.peerjs.com`, TLS on 443). Nothing talks to your own
+host, so there is no backend, database or environment variable to set up.
+
+- **Needs HTTPS** — Vercel gives you HTTPS automatically, and WebRTC + camera/microphone-style
+  secure-context APIs require it. Both players must open the `https://` URL (not `http://`).
+- **Needs the PeerJS CDN to be reachable** — if `unpkg` is blocked the game retries with the
+  `jsdelivr` mirror automatically before falling back to offline play.
+- **Tested from two different origins over real HTTP**: host and guest both entered seed `4242`,
+  one became host and one a client, avatars synced, block edits synced both ways, chat and emotes
+  arrived, and the corner status read `Room: 4242 · Seed 4242 · Online: 2 Players`.
+- **Corporate/college Wi-Fi with strict firewalls** can block WebRTC. If both players are on normal
+  home/mobile internet it works. If a player is behind a very restrictive NAT without TURN the
+  direct link may fail — that is a network limitation, not a code bug.
