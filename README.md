@@ -1,2 +1,118 @@
 # rolicraft
-Browser-based Rollicraft game with seed-based multiplayer worlds
+
+Browser-based Rolicraft game with **seed-based multiplayer** — no server of our own, just PeerJS/WebRTC.
+
+## Play
+
+Open `index.html` in a browser, or host the file on any static host such as Vercel. Everything — engine, textures, audio, world generation — is inlined in
+that one file, so `index.html` is the only file you need to deploy.
+
+## Multiplayer: same seed = same world
+
+1. Tap **Create New World** and enter a seed (a word or a number). Leave it empty for a random one.
+2. The seed is cleaned up and turned into a room id: seed `4242` → room `rolicraft-seed-4242`.
+3. The **first** player with that seed becomes the host automatically.
+4. Anyone else entering the same seed joins the host's world automatically — same terrain, same
+   block edits, and each player's character is visible to everyone with live position, rotation,
+   walk/jump/sneak animation and held item.
+5. Block breaking and placing syncs to every player in the room. With three or more players the
+   host relays traffic so everyone stays in the same world.
+
+A small status line in the corner shows the room, the seed and the player count, e.g.
+`Room: 4242 · Seed 4242 · Online: 2 Players`.
+
+### Invite links (the easy way to play together)
+
+The host taps **Copy Invite Link** (pause menu, or the card that appears when the world starts) and
+sends it to a friend. The friend opens the link and lands in the **same world** — no seed typing,
+no room code, nothing to configure.
+
+The link looks like:
+
+```
+https://your-site.vercel.app/?seed=Dragon#seed=-1323778541
+```
+
+- The readable part (`?seed=Dragon`) is the seed text, so the link still means something to a human.
+- The hash (`#seed=...`) is the already-resolved number, so the numeric seed always wins even if the
+  hashing ever changes.
+- Manual joining also works: **Create New World → Join with Invite Link**, paste the link (or just
+  type `Dragon`), and you join the same room.
+
+### Room chat & emotes
+
+- **Chat button** in the top HUD (or `T` on a keyboard) opens the room chat box. Type a message and
+  hit Enter / Send — every player in the room sees it in the chat log at the bottom-left and as a
+  speech bubble above the sender's character.
+- **Emote button** in the top HUD (or `Y`) opens the emote wheel: 12 emotes (wave, laugh, love, nice,
+  wow, sad, fire, party, sleep, deal, dance, angry). The emote pops above your avatar for everyone.
+- The "typing..." hint shows when another player is composing a message.
+- Chat is relayed by the host, so with 3+ players everyone sees every message.
+- Chat and emotes only work inside a room; singleplayer just tells you to create a world first.
+
+### Other controls
+
+- Double-tap the game title / leave button — leave the room.
+
+### Resilience
+
+- If the PeerJS signalling cloud is briefly unreachable the game retries, and as a last resort
+  starts the seed offline as host and keeps re-claiming the room id in the background, so friends
+  can still join once the network recovers.
+- If the host leaves, guests are told and keep playing the same world solo. Re-enter the same seed
+  to host it yourself.
+- Blocked CDN? The game falls back to a mirror (`jsdelivr` → `unpkg`) for the PeerJS script.
+
+## Deploy on Firebase Hosting
+
+The repo already contains a working `firebase.json`, so this is all you need:
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase init hosting      # choose the existing project, public dir = "." (a dot)
+firebase deploy --only hosting
+```
+
+You get `https://<project>.web.app` (and `.firebaseapp.com`) with free SSL.
+
+**About the 6.1 MB file size:** Firebase Hosting allows **2 GB per file**, so 6.1 MB is fine
+(~0.3% of the limit). The only blocked extensions are `.exe`, `.dll`, `.bat`, `.apk` and `.ipa` —
+`.html` is not one of them. Firebase also Brotli/gzip-compresses `text/html` on the fly, so the
+download is about **3 MB** instead of 6.1 MB.
+
+The included `firebase.json` also serves the game on `/join` and `/play`, so an invite can look like:
+
+```
+https://your-project.web.app/join?seed=Dragon#seed=-1323778541
+```
+
+### Firebase notes
+
+- Firebase Hosting is **static only** — that is exactly what this game needs, so no Cloud Functions,
+  no billing plan, and no Firebase SDK are required. Everything (PeerJS signalling, WebRTC, chat)
+  runs client-side.
+- The Spark (free) plan blocks certain **executable** file types. A `.html` game is not affected.
+- Free quota is 10 GB stored / 10 GB transferred per month, which is plenty for a small group.
+
+## Deploy on Vercel
+
+Import the repository, keep the framework preset as **Other**, and deploy. `index.html` is served
+at the site root; no build step and no environment variables are required.
+
+### Does multiplayer work once it is hosted?
+
+Yes. Multiplayer runs entirely in the browser: PeerJS (WebRTC) is loaded from a CDN and the
+signalling server is PeerJS's public cloud (`0.peerjs.com`, TLS on 443). Nothing talks to your own
+host, so there is no backend, database or environment variable to set up.
+
+- **Needs HTTPS** — Vercel gives you HTTPS automatically, and WebRTC + camera/microphone-style
+  secure-context APIs require it. Both players must open the `https://` URL (not `http://`).
+- **Needs the PeerJS CDN to be reachable** — if `unpkg` is blocked the game retries with the
+  `jsdelivr` mirror automatically before falling back to offline play.
+- **Tested from two different origins over real HTTP**: host and guest both entered seed `4242`,
+  one became host and one a client, avatars synced, block edits synced both ways, chat and emotes
+  arrived, and the corner status read `Room: 4242 · Seed 4242 · Online: 2 Players`.
+- **Corporate/college Wi-Fi with strict firewalls** can block WebRTC. If both players are on normal
+  home/mobile internet it works. If a player is behind a very restrictive NAT without TURN the
+  direct link may fail — that is a network limitation, not a code bug.
