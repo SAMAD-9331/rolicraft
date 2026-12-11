@@ -63,6 +63,38 @@ https://your-site.vercel.app/?seed=Dragon#seed=-1323778541
   to host it yourself.
 - Blocked CDN? The game falls back to a mirror (`jsdelivr` → `unpkg`) for the PeerJS script.
 
+## Deploy on Firebase Hosting
+
+The repo already contains a working `firebase.json`, so this is all you need:
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase init hosting      # choose the existing project, public dir = "." (a dot)
+firebase deploy --only hosting
+```
+
+You get `https://<project>.web.app` (and `.firebaseapp.com`) with free SSL.
+
+**About the 6.1 MB file size:** Firebase Hosting allows **2 GB per file**, so 6.1 MB is fine
+(~0.3% of the limit). The only blocked extensions are `.exe`, `.dll`, `.bat`, `.apk` and `.ipa` —
+`.html` is not one of them. Firebase also Brotli/gzip-compresses `text/html` on the fly, so the
+download is about **3 MB** instead of 6.1 MB.
+
+The included `firebase.json` also serves the game on `/join` and `/play`, so an invite can look like:
+
+```
+https://your-project.web.app/join?seed=Dragon#seed=-1323778541
+```
+
+### Firebase notes
+
+- Firebase Hosting is **static only** — that is exactly what this game needs, so no Cloud Functions,
+  no billing plan, and no Firebase SDK are required. Everything (PeerJS signalling, WebRTC, chat)
+  runs client-side.
+- The Spark (free) plan blocks certain **executable** file types. A `.html` game is not affected.
+- Free quota is 10 GB stored / 10 GB transferred per month, which is plenty for a small group.
+
 ## Deploy on Vercel
 
 Import the repository, keep the framework preset as **Other**, and deploy. `index.html` is served
