@@ -5801,7 +5801,7 @@ function setState(s) {
   const prev = state; state = s; stateT = performance.now();
   document.body.dataset.state = s === 'play' ? 'playing' : (s === 'pause' ? 'paused' : (s === 'dead' ? 'gameover' : s));
   for (const k in SCR) $(SCR[k]).classList.toggle('on', k === s);
-  $('hud').classList.toggle('off', s === 'title' || s === 'wm' || s === 'load' || s === 'opts' || s === 'tex' || s === 'shm');
+  $('hud').classList.toggle('off', s === 'title' || s === 'wm' || s === 'load' || s === 'opts' || s === 'shm');
   $('hud').classList.toggle('screenov', s === 'inv' || s === 'che' || s === 'fur' || s === 'npcm');
   if (s === 'inv' || s === 'che' || s === 'fur' || s === 'npcm') { toastT = 0; const t = $('toast'); if (t) t.classList.remove('on'); }
   if (s !== 'play') { try { netChatHideAll(); } catch (e) { } }
@@ -6956,7 +6956,7 @@ function bindInput() {
     const c = e.code;
     if (state === 'title' && (c === 'Enter' || c === 'Space')) { e.preventDefault(); setState('wm'); return; }
     if (c === 'Escape') {
-      if (state === 'play') setState('pause'); else if (state === 'inv') closeInv(); else if (state === 'che') closeChest(); else if (state === 'npcm') closeNpcMenu(); else if (state === 'fur') closeFurn(); else if (state === 'opts') setState(optsBack); else if (state === 'tex') openOpts(optsBack); else if (state === 'wcs') setState('wm'); else if (state === 'pause') resume();
+      if (state === 'play') setState('pause'); else if (state === 'inv') closeInv(); else if (state === 'che') closeChest(); else if (state === 'npcm') closeNpcMenu(); else if (state === 'fur') closeFurn(); else if (state === 'opts') setState(optsBack); else if (state === 'wcs') setState('wm'); else if (state === 'pause') resume();
       return;
     }
     if (c === 'KeyT' && state === 'play' && !e.repeat) { e.preventDefault(); netChatOpen2(); return; }
