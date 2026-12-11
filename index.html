@@ -11918,7 +11918,7 @@ function boot(aimg, simg, seed0, savedAtlas) {
   RD = OPT.rd; buildOffsets(); cam.far = Math.max(420, fogFar + 60); cam.updateProjectionMatrix();
   makeSky(); makeWeather(); makeParticles(); makeOverlays(); makeHand(); myRig = makeRig(); makePet(); petReset(); makeNpc(simg); npcReset();
   store.del('bc2_bare_setup');
-  buildBar(); applyHud(); drawLogo(); bindInput(); netInit();
+  buildBar(); applyHud(); drawLogo(); bindInput();
   layout(); const relayout = () => { layout(); setTimeout(layout, 120); setTimeout(layout, 450); };
   addEventListener('resize', layout); addEventListener('orientationchange', relayout);
   try { if (screen.orientation) { screen.orientation.addEventListener('change', relayout); if (screen.orientation.unlock) screen.orientation.unlock(); } } catch (e) { }
