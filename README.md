@@ -52,7 +52,19 @@ https://your-site.vercel.app/?seed=Dragon#seed=-1323778541
 
 ### Other controls
 
+- **Rotate / fullscreen button** in the top HUD: first tap goes fullscreen in landscape, the next
+  tap flips to portrait, the third drops back out. It sits on the HUD rather than in Options because
+  it is something you reach for while playing, not a setting.
 - Double-tap the game title / leave button — leave the room.
+
+### Options screen
+
+Options keeps only the settings that change how the game plays: render distance, FOV, sensitivity,
+auto jump, split controls, view bobbing, wind, fancy leaves, weather, day/night cycle, sound, show
+coordinates, and the shader preset — plus New World and Done. Render scale is fixed at 200% (the
+renderer still lowers it on its own if a device cannot keep up, and restores it when frames are
+comfortable), and the block texture atlas always ships built in, so no world ever loads with
+half-replaced textures.
 
 ### Resilience
 

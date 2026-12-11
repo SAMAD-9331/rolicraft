@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-11-cleanup">
+<meta name="rolicraft-build" content="2026-12-11-opts2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -58,10 +58,6 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;oversc
 #bj{width:calc(var(--u)*40*var(--cs));height:calc(var(--u)*40*var(--cs))}
 #hud.lefty #joy{left:auto;right:calc(12px + var(--sar))}
 #hud.lefty #rb{right:auto;left:calc(14px + var(--sal))}
-#hcm{background:rgba(0,0,0,.35);justify-content:flex-start;padding-top:calc(12px + var(--sat));overflow-y:auto}
-body[data-state="hcm"] #topbtn,body[data-state="hcm"] #cm{display:none!important}
-#hopts{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*3);pointer-events:auto;touch-action:pan-y}
-#hopts .btn{width:min(calc(var(--u)*118),44vw);font-size:calc(var(--u)*9);padding:calc(var(--u)*4) calc(var(--u)*3)}
 .touch #joy{display:block}.touch #rb{display:flex}
 .pb{position:absolute;width:var(--bs);height:var(--bs);padding:calc(var(--u)*1)}
 .pb>i,.rbn>i{display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:rgba(20,20,20,.35);border:var(--u) solid rgba(255,255,255,.5);border-radius:50%}
@@ -124,9 +120,7 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 #tm{gap:calc(var(--u)*3)}
 #tm p{margin:0;max-width:94vw;text-align:center;font-size:calc(var(--u)*9);text-shadow:var(--u) var(--u) 0 #3f3f3f}
 #tm p.note{font-size:calc(var(--u)*8);color:#d0d0d0}
-#tm #tx_msg{color:#ffff7f;min-height:calc(var(--u)*10)}
-#tx_file{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
-#dm{background:rgba(120,0,0,.5)}
+#tm #dm{background:rgba(120,0,0,.5)}
 #dm h1{font-size:calc(var(--u)*22)}
 #dm p{margin:0;font-size:calc(var(--u)*10);text-shadow:var(--u) var(--u) 0 #3f3f3f}
 /* loading */
@@ -408,7 +402,7 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
  </div>
  <div id="cross"></div>
  <div id="dbg"></div>
- <div id="topbtn"><div id="npc_hud_btn" style="display:none"></div><div class="tb" id="cm"><svg viewBox="0 0 16 16"><path fill="none" stroke="#fff" stroke-width="1.5" d="M1 8c2-3.4 4.4-5 7-5s5 1.6 7 5c-2 3.4-4.4 5-7 5S3 11.4 1 8z"/><circle cx="8" cy="8" r="2.5" fill="#fff"/></svg></div><div class="tb" id="emo"><svg viewBox="0 0 16 16"><circle cx="8" cy="3.4" r="2"/><path d="M7 6h2v3.2l2.6 4.3-1.6.9L8 10.8 6 14.4l-1.6-.9L7 9.2zM2 6.2l1-1.3 4 2.3-.6 1.3zM14 6.2l-1-1.3-4 2.3.6 1.3z"/></svg></div><div class="tb" id="chb"><svg viewBox="0 0 16 16"><path d="M2 2.5h12v8H8.6L5 14v-3.5H2z"/></svg></div><div class="tb" id="pz"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v1.8h-11zM2.5 7.1h11v1.8h-11zM2.5 10.7h11v1.8h-11z"/></svg></div></div>
+ <div id="topbtn"><div id="npc_hud_btn" style="display:none"></div><div class="tb" id="cm"><svg viewBox="0 0 16 16"><path fill="none" stroke="#fff" stroke-width="1.5" d="M1 8c2-3.4 4.4-5 7-5s5 1.6 7 5c-2 3.4-4.4 5-7 5S3 11.4 1 8z"/><circle cx="8" cy="8" r="2.5" fill="#fff"/></svg></div><div class="tb" id="rotb"><svg viewBox="0 0 16 16"><path fill="none" stroke="#fff" stroke-width="1.5" d="M2.6 6.2A6 6 0 1 1 2 9.4"/><path d="M2.2 3.2 3.5 6.6 0.4 5.5z"/><rect x="6" y="6" width="7" height="4.6" rx="0.8" fill="#fff"/></svg></div><div class="tb" id="emo"><svg viewBox="0 0 16 16"><circle cx="8" cy="3.4" r="2"/><path d="M7 6h2v3.2l2.6 4.3-1.6.9L8 10.8 6 14.4l-1.6-.9L7 9.2zM2 6.2l1-1.3 4 2.3-.6 1.3zM14 6.2l-1-1.3-4 2.3.6 1.3z"/></svg></div><div class="tb" id="chb"><svg viewBox="0 0 16 16"><path d="M2 2.5h12v8H8.6L5 14v-3.5H2z"/></svg></div><div class="tb" id="pz"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v1.8h-11zM2.5 7.1h11v1.8h-11zM2.5 10.7h11v1.8h-11z"/></svg></div></div>
  <div id="toast"></div>
  <div id="joy"><div id="joyk"></div></div>
  <div id="rb">
@@ -438,7 +432,7 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
  <div class="btn" id="p_back">Back to Game</div>
  <div class="btn" id="p_invite">Copy Invite Link</div>
  <div class="btn" id="p_opt">Options</div>
- <div class="save-row"><div class="btn half" id="p_save">Save Now</div><div class="btn half" id="p_export">Export Save</div></div>
+ <div class="btn" id="p_save">Save Now</div>
  <div class="btn" id="p_title">Save and Quit to Title</div>
 </div>
 <div class="scr dirt" id="wm">
@@ -461,29 +455,13 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
  <div class="row" id="shl"></div>
  <div class="btn" id="sh_done">Done</div>
 </div>
-<div class="scr" id="hcm">
- <h1>Customize HUD</h1>
- <div id="hopts"></div>
- <div class="btn" id="hc_done">Done</div>
-</div>
 <div class="scr" id="om">
  <h1>Options</h1>
  <div class="ow">
   <div class="opts" id="opts"></div>
-  <div class="save-row"><div class="btn half" id="t_import">Import Save</div><div class="btn half" id="t_export">Export Save</div></div>
-  <input id="save_file" type="file" accept="application/json,.json" hidden>
   <div class="btn" id="o_new">New World</div>
  </div>
  <div class="btn" id="o_done">Done</div>
-</div>
-<div class="scr" id="tm">
- <h1>Texture Pack</h1>
- <p id="tx_cur"></p>
- <div class="btn" id="tx_load">Load Pack or PNG Files</div>
- <div class="btn" id="tx_def">Use Default Textures</div>
- <p id="tx_msg"></p>
- <div class="btn" id="tx_done">Done</div>
- <input type="file" id="tx_file" multiple>
 </div>
 <div class="scr" id="iv"></div>
 <div class="scr" id="fm"></div>
@@ -2041,288 +2019,6 @@ if (typeof module !== 'undefined') module.exports = createWorld;
 //  Rolicraft texture pack codec  (pure JS, no DOM / no THREE) :
 //  zip directory + inflate, TGA decoding, texture file names -> tiles, scaling + tinting
 // =====================================================================================
-const TexCodec = (function () {
-  'use strict';
-
-  // ------------------------------------------------------------------ inflate (raw deflate stream, as stored in zip files)
-  const LBASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
-  const LEXT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
-  const DBASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
-  const DEXT = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
-  const CLORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
-  const MAX_OUT = 48 << 20;                    // no texture is anywhere near this; stops "zip bombs"
-  // canonical Huffman table from code lengths len[off .. off+n)
-  function huff(len, off, n) {
-    const count = new Uint16Array(16), offs = new Uint16Array(16), symbol = new Uint16Array(n);
-    for (let i = 0; i < n; i++) count[len[off + i]]++;
-    count[0] = 0;
-    for (let i = 1; i < 15; i++) offs[i + 1] = offs[i] + count[i];
-    for (let i = 0; i < n; i++) if (len[off + i]) symbol[offs[len[off + i]]++] = i;
-    return { count: count, symbol: symbol };
-  }
-  let FIXED = null;
-  function inflateRaw(src, sizeHint) {
-    let out = new Uint8Array(sizeHint > 0 ? Math.min(sizeHint, MAX_OUT) : Math.max(1024, src.length * 4)), op = 0, ip = 0, bitBuf = 0, bitCnt = 0;
-    const need = n => {
-      if (op + n <= out.length) return;
-      if (op + n > MAX_OUT) throw new Error('deflate: output too large');
-      const b = new Uint8Array(Math.min(MAX_OUT, Math.max(out.length * 2, op + n))); b.set(out.subarray(0, op)); out = b;
-    };
-    const bits = n => {                        // n <= 16
-      while (bitCnt < n) { if (ip >= src.length) throw new Error('deflate: unexpected end'); bitBuf |= src[ip++] << bitCnt; bitCnt += 8; }
-      const v = bitBuf & ((1 << n) - 1); bitBuf >>>= n; bitCnt -= n; return v;
-    };
-    const sym = h => {
-      let code = 0, first = 0, index = 0;
-      for (let len = 1; len <= 15; len++) {
-        code |= bits(1);
-        const c = h.count[len];
-        if (code - c < first) return h.symbol[index + (code - first)];
-        index += c; first += c; first <<= 1; code <<= 1;
-      }
-      throw new Error('deflate: bad code');
-    };
-    for (let last = 0; !last;) {
-      last = bits(1);
-      const type = bits(2);
-      if (type === 0) {
-        bitBuf = 0; bitCnt = 0;                // stored block starts at the next byte
-        if (ip + 4 > src.length) throw new Error('deflate: unexpected end');
-        const len = src[ip] | (src[ip + 1] << 8), nlen = src[ip + 2] | (src[ip + 3] << 8); ip += 4;
-        if ((len ^ nlen) !== 0xFFFF || ip + len > src.length) throw new Error('deflate: bad stored block');
-        need(len); out.set(src.subarray(ip, ip + len), op); op += len; ip += len;
-      } else if (type === 1 || type === 2) {
-        let lit, dist;
-        if (type === 1) {
-          if (!FIXED) {
-            const l = new Uint8Array(320); l.fill(8, 0, 144); l.fill(9, 144, 256); l.fill(7, 256, 280); l.fill(8, 280, 288); l.fill(5, 288, 320);
-            FIXED = [huff(l, 0, 288), huff(l, 288, 30)];
-          }
-          lit = FIXED[0]; dist = FIXED[1];
-        } else {
-          const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, cl = new Uint8Array(19);
-          if (nl > 286 || nd > 30) throw new Error('deflate: bad counts');
-          for (let i = 0; i < nc; i++) cl[CLORD[i]] = bits(3);
-          const ch = huff(cl, 0, 19), l = new Uint8Array(nl + nd);
-          for (let i = 0; i < nl + nd;) {
-            const s = sym(ch);
-            if (s < 16) { l[i++] = s; continue; }
-            let prev = 0, rep;
-            if (s === 16) { if (!i) throw new Error('deflate: bad lengths'); prev = l[i - 1]; rep = 3 + bits(2); }
-            else if (s === 17) rep = 3 + bits(3);
-            else rep = 11 + bits(7);
-            if (i + rep > nl + nd) throw new Error('deflate: bad lengths');
-            while (rep--) l[i++] = prev;
-          }
-          if (!l[256]) throw new Error('deflate: no end code');
-          lit = huff(l, 0, nl); dist = huff(l, nl, nd);
-        }
-        for (; ;) {
-          let s = sym(lit);
-          if (s < 256) { need(1); out[op++] = s; continue; }
-          if (s === 256) break;
-          s -= 257;
-          if (s >= 29) throw new Error('deflate: bad length');
-          const len = LBASE[s] + bits(LEXT[s]), ds = sym(dist);
-          if (ds >= 30) throw new Error('deflate: bad distance');
-          const d = DBASE[ds] + bits(DEXT[ds]);
-          if (d > op) throw new Error('deflate: distance too far');
-          need(len);
-          for (let k = 0; k < len; k++, op++) out[op] = out[op - d];
-        }
-      } else throw new Error('deflate: bad block type');
-    }
-    return op === out.length ? out : out.subarray(0, op);
-  }
-
-  // ------------------------------------------------------------------ zip directory
-  const u16 = (b, o) => b[o] | (b[o + 1] << 8), u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
-  const ZIP_TAIL = 65557;                      // the directory pointer is within this many bytes of the end
-  // tail = the last bytes of the file  ->  where its directory is
-  function zipEnd(tail) {
-    for (let i = tail.length - 22; i >= 0; i--) {
-      if (u32(tail, i) !== 0x06054b50) continue;
-      const count = u16(tail, i + 10), size = u32(tail, i + 12), offset = u32(tail, i + 16);
-      if (count === 0xFFFF || offset === 0xFFFFFFFF) throw new Error('zip64 files are not supported');
-      return { count: count, size: size, offset: offset };
-    }
-    throw new Error('not a zip file');
-  }
-  function text(b, o, n) {
-    if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(b.subarray(o, o + n));
-    let s = '';
-    for (let i = o; i < o + n; i++) s += String.fromCharCode(b[i]);
-    return s;
-  }
-  // dir = the directory bytes  ->  [{ name, method, csize, usize, offset }]
-  function zipDir(dir, count) {
-    const out = [];
-    for (let p = 0, k = 0; k < count && p + 46 <= dir.length; k++) {
-      if (u32(dir, p) !== 0x02014b50) break;
-      const nl = u16(dir, p + 28);
-      out.push({ name: text(dir, p + 46, nl), method: u16(dir, p + 10), csize: u32(dir, p + 20), usize: u32(dir, p + 24), offset: u32(dir, p + 42) });
-      p += 46 + nl + u16(dir, p + 30) + u16(dir, p + 32);
-    }
-    return out;
-  }
-  const ZIP_LOCAL = 30;                        // size of the fixed part of an entry header
-  // head = the 30 header bytes at entry.offset  ->  how far behind entry.offset the data starts
-  function zipDataStart(head) {
-    if (head.length < ZIP_LOCAL || u32(head, 0) !== 0x04034b50) throw new Error('damaged zip entry');
-    return ZIP_LOCAL + u16(head, 26) + u16(head, 28);
-  }
-  function zipUnpack(entry, raw) {
-    if (entry.method === 0) return raw;
-    if (entry.method === 8) return inflateRaw(raw, entry.usize);
-    throw new Error('unsupported zip compression');
-  }
-
-  // ------------------------------------------------------------------ TGA (Bedrock packs use it for leaves, grass, cactus)
-  function decodeTGA(b) {
-    if (b.length < 18) throw new Error('tga: too short');
-    const type = b[2], w = u16(b, 12), h = u16(b, 14), bytes = b[16] >> 3, desc = b[17];
-    const grey = type === 3 || type === 11, rle = type === 10 || type === 11;
-    if (b[1] !== 0 || !(type === 2 || type === 10 || grey) || !w || !h || w > 4096 || h > 4096) throw new Error('tga: unsupported format');
-    if (!(grey ? (bytes === 1 || bytes === 2) : (bytes === 3 || bytes === 4))) throw new Error('tga: unsupported depth');
-    const data = new Uint8ClampedArray(w * h * 4), px = [0, 0, 0, 255], top = (desc & 0x20) !== 0, right = (desc & 0x10) !== 0;
-    let p = 18 + b[0], run = 0, raw = 0, anyAlpha = bytes !== 4;
-    const read = () => {
-      if (p + bytes > b.length) throw new Error('tga: unexpected end');
-      if (grey) { px[0] = px[1] = px[2] = b[p]; px[3] = bytes === 2 ? b[p + 1] : 255; }
-      else { px[2] = b[p]; px[1] = b[p + 1]; px[0] = b[p + 2]; px[3] = bytes === 4 ? b[p + 3] : 255; }
-      p += bytes;
-    };
-    for (let n = 0; n < w * h; n++) {
-      if (!rle) read();
-      else {
-        if (!run && !raw) {
-          if (p >= b.length) throw new Error('tga: unexpected end');
-          const c = b[p++];
-          if (c & 0x80) { run = (c & 0x7F) + 1; read(); } else raw = (c & 0x7F) + 1;
-        }
-        if (run) run--; else { read(); raw--; }
-      }
-      const x = n % w, y = (n / w) | 0, o = ((top ? y : h - 1 - y) * w + (right ? w - 1 - x : x)) * 4;
-      data[o] = px[0]; data[o + 1] = px[1]; data[o + 2] = px[2]; data[o + 3] = px[3];
-      if (px[3]) anyAlpha = true;
-    }
-    if (!anyAlpha) for (let i = 3; i < data.length; i += 4) data[i] = 255;     // 32 bit file with an unused alpha channel
-    return { w: w, h: h, data: data };
-  }
-
-  // ------------------------------------------------------------------ which file belongs to which tile
-  const WOOL = ['white', 'light_gray', 'gray', 'black', 'red', 'orange', 'yellow', 'lime', 'green', 'cyan', 'light_blue', 'blue', 'purple', 'magenta', 'pink', 'brown'];
-  // A tile is fed by the file with its own canonical name, else by one of these legacy names
-  const ALIAS = {
-    grass_block_top: ['grass_carried', 'grass_top'], grass_block_side: ['grass_side_carried', 'grass_side'], grass_block_snow: ['grass_side_snowed'],
-    mossy_cobblestone: ['cobblestone_mossy'], sandstone: ['sandstone_normal', 'sandstone_side'],
-    oak_log: ['log_oak'], oak_log_top: ['log_oak_top'], oak_leaves: ['leaves_oak_carried', 'leaves_oak'], oak_planks: ['planks_oak'],
-    birch_log: ['log_birch'], birch_log_top: ['log_birch_top'], birch_leaves: ['leaves_birch_carried', 'leaves_birch'], birch_planks: ['planks_birch'],
-    spruce_log: ['log_spruce'], spruce_log_top: ['log_spruce_top'], spruce_leaves: ['leaves_spruce_carried', 'leaves_spruce'], spruce_planks: ['planks_spruce'],
-    bricks: ['brick'], stone_bricks: ['stonebrick'], short_grass: ['grass', 'tallgrass_carried', 'tallgrass'],
-    poppy: ['flower_rose'], dandelion: ['flower_dandelion'], cornflower: ['flower_cornflower'], dead_bush: ['deadbush'],
-    red_mushroom: ['mushroom_red'], brown_mushroom: ['mushroom_brown'], oak_sapling: ['sapling_oak'], torch: ['torch_on'], water_still: ['water_still_grey']
-  };
-  for (const c of WOOL) ALIAS[c + '_wool'] = ['wool_colored_' + (c === 'light_gray' ? 'silver' : c)];
-  const OVERLAY = { grass_block_side: ['grass_block_side_overlay', 'grass_side_overlay'] };
-  // grey pictures get colour-tinted, same as the games that ship them grey
-  const GRASS = [133, 190, 89];
-  const TINT = { grass_block_top: GRASS, short_grass: GRASS, oak_leaves: [104, 172, 48], birch_leaves: [128, 167, 85], spruce_leaves: [97, 153, 97], water_still: [63, 118, 228] };
-  const WATER_ALPHA = 170;
-  // tiles the game draws with see-through pixels; every other tile is a solid block face and must not have holes
-  const SEE_THROUGH = /^(glass|torch|apple|water_still|short_grass|poppy|dandelion|cornflower|dead_bush|oak_sapling|\w+_leaves|\w+_mushroom|cactus_\w+|destroy_stage_\d)$/;
-
-  // 'textures/block/Dirt.PNG' -> { base: 'dirt', ext: 'png', dir: 'block' };  null when it is not a picture
-  function classify(path) {
-    const p = String(path).replace(/\\/g, '/').toLowerCase(), m = /([^/]+)\.(png|tga)$/.exec(p);
-    if (!m) return null;
-    let dir = 'loose';
-    if (/(^|\/)blocks?\//.test(p)) dir = 'block';
-    else if (/(^|\/)items?\//.test(p)) dir = 'item';
-    else if (/(^|\/)environment\//.test(p)) dir = 'env';
-    else if (/(^|\/)textures\//.test(p)) dir = 'other';
-    return { base: m[1], ext: m[2], dir: dir };
-  }
-  // index: Map('dir:base' -> anything)  ->  the entry that feeds this tile (names = the tile's own name + aliases)
-  function pickFrom(index, names, dirs) {
-    for (const n of names) for (const d of dirs) { const e = index.get(d + ':' + n); if (e) return e; }
-    return null;
-  }
-  const dirsFor = tile => tile === 'apple' ? ['item', 'loose'] : (/^destroy_stage_/.test(tile) ? ['block', 'env', 'loose'] : ['block', 'loose']);
-  const pick = (index, tile) => pickFrom(index, [tile].concat(ALIAS[tile] || []), dirsFor(tile));
-  const pickOverlay = (index, tile) => OVERLAY[tile] ? pickFrom(index, OVERLAY[tile], dirsFor(tile)) : null;
-
-  // ------------------------------------------------------------------ picture -> 16x16 tile(s)
-  // img = { w, h, data: RGBA bytes }.  Animated textures are square frames stacked top to bottom.
-  const frameCount = img => (img.h > img.w && img.h % img.w === 0) ? img.h / img.w : 1;
-  function frame16(img, f) {
-    const s = Math.min(img.w, img.h), y0 = f * s, W = img.w, d = img.data, out = new Uint8ClampedArray(1024);
-    if (s > 16 && s % 16 === 0) {              // shrink: average each block of pixels (transparent ones do not bleed colour)
-      const r = s / 16;
-      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-        let R = 0, G = 0, B = 0, A = 0;
-        for (let j = 0; j < r; j++) for (let i = 0; i < r; i++) {
-          const o = ((y0 + y * r + j) * W + x * r + i) * 4, a = d[o + 3];
-          R += d[o] * a; G += d[o + 1] * a; B += d[o + 2] * a; A += a;
-        }
-        const q = (y * 16 + x) * 4;
-        if (A) { out[q] = R / A; out[q + 1] = G / A; out[q + 2] = B / A; }
-        out[q + 3] = A / (r * r);
-      }
-    } else {                                   // same size, enlarge, or an odd size: nearest pixel
-      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-        const o = ((y0 + (((y + 0.5) * s / 16) | 0)) * W + (((x + 0.5) * s / 16) | 0)) * 4, q = (y * 16 + x) * 4;
-        out[q] = d[o]; out[q + 1] = d[o + 1]; out[q + 2] = d[o + 2]; out[q + 3] = d[o + 3];
-      }
-    }
-    return out;
-  }
-  function isGrey(px) {
-    let n = 0, g = 0;
-    for (let i = 0; i < px.length; i += 4) {
-      if (px[i + 3] < 9) continue;
-      n++;
-      if (Math.abs(px[i] - px[i + 1]) <= 10 && Math.abs(px[i + 1] - px[i + 2]) <= 10) g++;
-    }
-    return n > 0 && g >= n * 0.97;
-  }
-  function tint(px, c) { for (let i = 0; i < px.length; i += 4) { px[i] = px[i] * c[0] / 255; px[i + 1] = px[i + 1] * c[1] / 255; px[i + 2] = px[i + 2] * c[2] / 255; } }
-  const hasAlpha = px => { for (let i = 3; i < px.length; i += 4) if (px[i] < 250) return true; return false; };
-  // Bedrock grass_side.tga: the alpha channel marks the dirt (opaque) and the grass that has to be coloured (transparent)
-  function tintByMask(px, c) {
-    for (let i = 0; i < px.length; i += 4) {
-      const k = 1 - px[i + 3] / 255;
-      px[i] *= 1 - k + k * c[0] / 255; px[i + 1] *= 1 - k + k * c[1] / 255; px[i + 2] *= 1 - k + k * c[2] / 255; px[i + 3] = 255;
-    }
-  }
-  function drawOver(px, top) {
-    for (let i = 0; i < px.length; i += 4) {
-      const a = top[i + 3] / 255;
-      px[i] += (top[i] - px[i]) * a; px[i + 1] += (top[i + 1] - px[i + 1]) * a; px[i + 2] += (top[i + 2] - px[i + 2]) * a; px[i + 3] = Math.max(px[i + 3], top[i + 3]);
-    }
-  }
-  // -> the tile's frames (each 16x16 RGBA) made from a pack's picture, coloured the way the game shows it
-  function tilePixels(tile, img, frames, overlay) {
-    const n = frameCount(img), out = [];
-    for (let f = 0; f < frames; f++) out.push(frame16(img, frames > 1 ? (n >= frames ? Math.floor(f * n / frames) : f % n) : 0));
-    const c = TINT[tile];
-    if (c && out.every(isGrey)) out.forEach(px => tint(px, c));
-    if (tile === 'grass_block_side') {
-      if (hasAlpha(out[0])) tintByMask(out[0], GRASS);
-      if (overlay) { const top = frame16(overlay, 0); if (isGrey(top)) tint(top, GRASS); drawOver(out[0], top); }
-    }
-    if (tile === 'water_still' && !out.some(hasAlpha)) out.forEach(px => { for (let i = 3; i < px.length; i += 4) px[i] = WATER_ALPHA; });
-    if (!SEE_THROUGH.test(tile)) out.forEach(px => { for (let i = 3; i < px.length; i += 4) px[i] = 255; });
-    return out;
-  }
-
-  return {
-    inflateRaw: inflateRaw, ZIP_TAIL: ZIP_TAIL, ZIP_LOCAL: ZIP_LOCAL, zipEnd: zipEnd, zipDir: zipDir, zipDataStart: zipDataStart, zipUnpack: zipUnpack,
-    decodeTGA: decodeTGA, classify: classify, pick: pick, pickOverlay: pickOverlay, frameCount: frameCount, frame16: frame16, isGrey: isGrey, tilePixels: tilePixels,
-    ALIAS: ALIAS, TINT: TINT
-  };
-})();
-if (typeof module !== 'undefined') module.exports = TexCodec;
 
 </script>
 <script id="npc-brain-script">
@@ -3053,10 +2749,13 @@ const store = {
 };
 const OPT = Object.assign({ rd: MOBILE ? 6 : 10, fov: 70, sens: 5, autojump: true, split: !MOBILE, bob: true, wind: true, fancy: true, clouds: true, weather: true, cycle: true, sound: true, coords: false, npc: false, hand: true, pet: true, nocubes: false, shader: 'vivid', res: 1.5, ctlSize: 1, ctlOp: 2, lefty: false, xhair: false, barSize: 1, barOp: 2, stats: true },
   store.get('bc2_opt') || {});
+// Resolution is fixed at 200%: the button only caused accidental blurry or slow sessions,
+// so it is not a setting any more. Pinned here and re-pinned in saveOpt() below.
+OPT.res = 2;
 OPT.nocubes = false;
 OPT.pet = false; // user chose player and butterflies only
 OPT.npc = false; // NPC removed — no autonomous Nova, no per-tick brain loop
-function saveOpt() { store.set('bc2_opt', OPT); }
+function saveOpt() { OPT.res = 2; store.set('bc2_opt', OPT); }
 if (!OPT.shInit) { OPT.shader = 'vivid'; OPT.shInit = 1; saveOpt(); }
 // enable a shader once for everyone — but never force the heavy RT path on phones/tablets (it can black-screen weak GPUs)
 if (!OPT.shInit3) { OPT.shader = MOBILE ? 'vivid' : 'high'; OPT.shInit3 = 1; saveOpt(); }
@@ -4011,19 +3710,17 @@ function setCrack(x, y, z, stage) {
 // =====================================================================================
 // atlasImg is a canvas with the tiles that are in use right now: the built-in art, or a texture pack drawn over it.
 const LEAF_TILES = ['oak_leaves', 'birch_leaves', 'spruce_leaves', 'cherry_leaves', 'acacia_leaves', 'jungle_leaves', 'pale_oak_leaves'];
-const TEX_KEY = 'bc2_tex';
-const ATLAS_SIG = (() => { let h = 0; const s = JSON.stringify(TILE_INFO) + '|mc-atlas-v7-bed'; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return h; })();
 const MIP_MAX = 4;                     // a 16 px tile is one pixel at level 4; smaller levels would mix neighbouring tiles
 let atlasBase = null;                  // the built-in atlas picture
 let atlasMip = null;                   // texture with mip levels for the terrain (same object as atlasTex where mip levels cannot be limited)
 let texPack = null;                    // { name } of the pack in use, null = built-in textures
 const atlasCtx = () => atlasImg.getContext('2d', { willReadFrequently: true });
 
-function initAtlas(img, saved) {
+function initAtlas(img) {
   atlasBase = img;
   atlasImg = document.createElement('canvas'); atlasImg.width = AW; atlasImg.height = AH;
-  atlasCtx().drawImage(saved ? saved.img : img, 0, 0);
-  texPack = saved ? { name: saved.name } : null;
+  atlasCtx().drawImage(img, 0, 0);          // always the built-in art now
+  texPack = null;
 }
 function makeAtlasTextures() {
   const px = t => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false; return t; };
@@ -4090,88 +3787,6 @@ function refreshAtlas() {
   if (atlasMip !== atlasTex) { atlasMip.mipmaps = buildMips(g); atlasMip.needsUpdate = true; }
   makeShadeAtlases();
   for (const k in iconCache) delete iconCache[k];
-}
-
-// ------------------------------------------------------------------ texture packs
-function loadSavedAtlas() {
-  const sv = store.get(TEX_KEY);
-  if (sv && typeof sv.name === 'string' && /Bare|Flux/i.test(sv.name)) { store.del(TEX_KEY); return Promise.resolve(null); }   // copyrighted pack: never restore
-  if (!sv || sv.v !== 1 || sv.sig !== ATLAS_SIG || typeof sv.url !== 'string') return Promise.resolve(null);
-  return loadImg(sv.url).then(img => (img.naturalWidth === AW && img.naturalHeight === AH) ? { img: img, name: String(sv.name || 'Custom') } : null).catch(() => null);
-}
-const readBytes = blob => new Promise((ok, no) => {
-  const r = new FileReader();
-  r.onload = () => ok(new Uint8Array(r.result)); r.onerror = () => no(new Error('cannot read the file'));
-  r.readAsArrayBuffer(blob);
-});
-const MAX_PICTURE = 4096 * 1024;       // pixels; an HD animation strip is far below this
-function pngPixels(bytes) {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return loadImg('data:image/png;base64,' + btoa(s)).then(im => {
-    const w = im.naturalWidth, h = im.naturalHeight;
-    if (!w || !h || w * h > MAX_PICTURE) throw new Error('picture too large');
-    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-    return { w: w, h: h, data: g.getImageData(0, 0, w, h).data };
-  });
-}
-// files = what the player picked: texture packs (.zip / .mcpack) and / or loose .png / .tga pictures.
-// Resolves to { n, total, bad, saved }; rejects (and changes nothing) when no picture fits a tile.
-async function loadTexturePack(files) {
-  const index = new Map();             // 'dir:base name' -> { ext, get() -> Promise<bytes> }
-  let name = '', whole = false;
-  for (const f of files) {
-    const head = await readBytes(f.slice(0, 4));
-    if (head.length === 4 && head[0] === 0x50 && head[1] === 0x4B && head[2] === 3 && head[3] === 4) {
-      const end = TexCodec.zipEnd(await readBytes(f.slice(Math.max(0, f.size - TexCodec.ZIP_TAIL))));
-      if (end.offset + end.size > f.size) throw new Error('not a zip file');
-      const dir = TexCodec.zipDir(await readBytes(f.slice(end.offset, end.offset + end.size)), end.count);
-      whole = true; name = name || f.name;
-      for (const e of dir) {
-        const c = TexCodec.classify(e.name), k = c && c.dir + ':' + c.base;
-        if (!c || index.has(k)) continue;
-        index.set(k, {
-          ext: c.ext, get: async () => {
-            const start = e.offset + TexCodec.zipDataStart(await readBytes(f.slice(e.offset, e.offset + TexCodec.ZIP_LOCAL)));
-            return TexCodec.zipUnpack(e, await readBytes(f.slice(start, start + e.csize)));
-          }
-        });
-      }
-    } else {
-      const c = TexCodec.classify(f.webkitRelativePath || f.name);
-      if (c) index.set(c.dir + ':' + c.base, { ext: c.ext, get: () => readBytes(f) });
-    }
-  }
-  const picture = src => src.get().then(b => src.ext === 'tga' ? TexCodec.decodeTGA(b) : pngPixels(b));
-  const work = document.createElement('canvas'); work.width = AW; work.height = AH;
-  const g = work.getContext('2d', { willReadFrequently: true });
-  g.drawImage(whole ? atlasBase : atlasImg, 0, 0);       // a pack replaces the textures in use; loose pictures only change their own tiles
-  let n = 0, total = 0, bad = 0;
-  for (const tile in TILE) {
-    if (/_opaque$/.test(tile)) continue;
-    total++;
-    const src = TexCodec.pick(index, tile), over = TexCodec.pickOverlay(index, tile);
-    if (!src) continue;
-    try {
-      const frames = TexCodec.tilePixels(tile, await picture(src), TILE_INFO.anim[tile] || 1, over ? await picture(over) : null);
-      frames.forEach((px, f) => { const t = TILE[tile] + f, im = g.createImageData(16, 16); im.data.set(px); g.putImageData(im, (t % 16) * 16, (t >> 4) * 16); });
-      n++;
-    } catch (e) { bad++; }
-  }
-  if (!n) throw new Error(bad ? 'Those pictures could not be read' : 'No matching textures found');
-  const a = atlasCtx(); a.clearRect(0, 0, AW, AH); a.drawImage(work, 0, 0);
-  texPack = { name: whole ? name : (texPack ? texPack.name : 'Custom') };
-  refreshAtlas(); refreshTextureUI();
-  return { n: n, total: total, bad: bad, saved: saveAtlas() };
-}
-// Load the original packs directly from their official Modrinth CDN.  Flux
-// goes first because the codec gives the first matching file precedence.
-function saveAtlas() { return store.set(TEX_KEY, { v: 1, sig: ATLAS_SIG, name: texPack.name, url: atlasImg.toDataURL('image/png') }); }
-function useDefaultTextures() {
-  const a = atlasCtx(); a.clearRect(0, 0, AW, AH); a.drawImage(atlasBase, 0, 0);
-  texPack = null; store.del(TEX_KEY);
-  refreshAtlas(); refreshTextureUI();
 }
 
 // =====================================================================================
@@ -6177,7 +5792,7 @@ function layout() {
 }
 
 // ------------------------------------------------------------------ screens / state
-const SCR = { fur: 'fm', che: 'cs', hcm: 'hcm', shm: 'shm', title: 'title', wm: 'wm', wcs: 'wcs', pause: 'pm', opts: 'om', tex: 'tm', inv: 'iv', npcm: 'npcm', dead: 'dm' };
+const SCR = { fur: 'fm', che: 'cs', shm: 'shm', title: 'title', wm: 'wm', wcs: 'wcs', pause: 'pm', opts: 'om', inv: 'iv', npcm: 'npcm', dead: 'dm' };
 let wConf = false, optsBack = 'pause', newConf = false, invTable = false;
 let stateT = 0, eatClick = false, played = false;
 // a screen opened on pointerdown must not receive the click that the same touch produces afterwards
@@ -6194,7 +5809,7 @@ function setState(s) {
   if (s !== 'play') { releaseInputs(); try { if (document.pointerLockElement) { unlockByGame = true; document.exitPointerLock(); } } catch (e) { } }
   if (prev === 'play' && s !== 'play') saveGame();
 
-  if (s === 'title') { $('t_import').textContent = 'Import Save'; const SPL = ['Hi there!', '100% pure fun!', 'Villagers sleep in beds!', 'Made on a phone!', 'Now with skins!', 'Pixel perfect!', 'Do not dig straight down!', 'Mind the cobblestone stairs!', 'Also try Rolicraft!', 'Sleep through the night!', 'Open source vibes!']; const sp = $('splash'); if (sp) sp.textContent = SPL[Math.random() * SPL.length | 0]; }
+  if (s === 'title') { const SPL = ['Hi there!', '100% pure fun!', 'Villagers sleep in beds!', 'Made on a phone!', 'Now with skins!', 'Pixel perfect!', 'Do not dig straight down!', 'Mind the cobblestone stairs!', 'Also try Rolicraft!', 'Sleep through the night!', 'Open source vibes!']; const sp = $('splash'); if (sp) sp.textContent = SPL[Math.random() * SPL.length | 0]; }
   if (s === 'opts') { renderOpts(); $('o_new').style.display = optsBack === 'title' ? '' : 'none'; }
   if (s === 'npcm') { renderNpcMenu(); }
   if (s === 'wm') { $('w_card').style.display = hasSave ? '' : 'none'; wConf = false; $('w_new').textContent = 'Create New World'; $('w_icon').style.backgroundImage = 'url(' + tileURL('grass_block_side', 0) + ')'; }
@@ -6214,9 +5829,9 @@ function hint() {
     : 'Click to play  |  WASD move, Space jump, Shift sneak, Ctrl sprint\nLMB break, RMB place, E inventory, V camera' + (mode === 'creative' ? ', double Space fly' : ''), 5);
 }
 const OPTDEF = [
-  ['rd', 'Render Distance', [3, 4, 6, 8, 10, 12, 16], v => v + ' chunks'], ['fov', 'FOV', [60, 70, 80, 90, 100]], ['sens', 'Sensitivity', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], ['res', 'Resolution', [1, 1.25, 1.5, 2], v => Math.round(v * 100) + '%'],
+  ['rd', 'Render Distance', [3, 4, 6, 8, 10, 12, 16], v => v + ' chunks'], ['fov', 'FOV', [60, 70, 80, 90, 100]], ['sens', 'Sensitivity', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], 
   ['autojump', 'Auto Jump'], ['split', 'Split Controls (+)'], ['bob', 'View Bobbing'], ['wind', 'Wind (trees/grass)'], ['fancy', 'Fancy Leaves'], ['weather', 'Weather'], ['cycle', 'Day/Night Cycle'], ['sound', 'Sound'],
-  ['coords', 'Show Coordinates'], ['shader', 'Shaders'], ['fs', 'Fullscreen'], ['tex', 'Texture Pack'], ['hud', 'Customize HUD']
+  ['coords', 'Show Coordinates'], ['shader', 'Shaders']
 ];
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 async function enterLandscape() {
@@ -6228,22 +5843,59 @@ async function enterLandscape() {
   if(screen.orientation && screen.orientation.lock){await screen.orientation.lock('landscape');}
  } catch(e){}
 }
+// One control for "make this fill the screen the right way round".
+// First press goes fullscreen + landscape; pressing again flips the lock to portrait; a third
+// press drops out of fullscreen. Failures are silent per step, because a desktop browser or a
+// browser without the orientation API will refuse, and that is not worth an error dialog.
+let rotState = 0;                       // 0 desktop/free, 1 landscape, 2 portrait
+async function rotateScreen() {
+  const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  try {
+    if (!isFS) {
+      const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) { try { await req.call(el); } catch (e) { } }
+      rotState = 0;
+    }
+    rotState = (rotState + 1) % 3;
+    if (rotState === 0) {
+      // leave fullscreen again
+      if (isFS) { try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } }
+      try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { }
+      layout(); if (typeof relayoutRot === 'function') relayoutRot();
+      toast('Screen lock off', 1.6);
+      return;
+    }
+    const want = rotState === 1 ? 'landscape' : 'portrait';
+    let ok = false;
+    try {
+      if (screen.orientation && screen.orientation.lock) { await screen.orientation.lock(want); ok = true; }
+    } catch (e) { ok = false; }
+    layout();
+    toast(ok ? (want === 'landscape' ? 'Landscape' : 'Portrait') : (want === 'landscape' ? 'Rotate your phone to landscape' : 'Rotate your phone to portrait'), 1.8);
+  } catch (e) { }
+}
 async function toggleFS() {
  try {
-  if(isFS()){await (document.exitFullscreen||document.webkitExitFullscreen).call(document);renderOpts();return;}
+  if(isFS()){await (document.exitFullscreen||document.webkitExitFullscreen).call(document);relayoutRot();return;}
   const el=document.documentElement, request=el.requestFullscreen||el.webkitRequestFullscreen;
   if(!request){toast('Fullscreen is not supported here',3);return;}
   await request.call(el);
   if(screen.orientation && screen.orientation.lock){screen.orientation.lock('landscape').catch(()=>{});}
-  renderOpts();
+  relayoutRot();
  } catch(e){toast('Fullscreen not allowed by this browser',3);}
+}
+// re-run the layout maths after the viewport changed shape
+function relayoutRot() {
+  try {
+    layout();
+    const relayout = () => { layout(); setTimeout(layout, 120); setTimeout(layout, 450); };
+    relayout();
+  } catch (e) { }
 }
 function renderOpts() {
   $('opts').innerHTML = OPTDEF.map((d, i) => {
     if (d[0] === 'shader') return '<div class="btn" data-o="' + i + '">Shaders: ' + (SHADERS[OPT.shader] || SHADERS.off).n + '</div>';
-    if (d[0] === 'tex') return '<div class="btn" data-o="' + i + '">' + d[1] + ': ' + (texPack ? 'Custom' : 'Default') + '</div>';
-    if (d[0] === 'hud') return '<div class="btn" data-o="' + i + '">Customize HUD</div>';
-    const v = d[0] === 'fs' ? isFS() : OPT[d[0]], t = d[2] ? (d[3] ? d[3](v) : v) : (v ? 'ON' : 'OFF');
+    const v = OPT[d[0]], t = d[2] ? (d[3] ? d[3](v) : v) : (v ? 'ON' : 'OFF');
     return '<div class="btn" data-o="' + i + '">' + d[1] + ': ' + t + '</div>';
   }).join('');
 }
@@ -6253,21 +5905,8 @@ function applyOpt(k) {
   else if (k === 'nocubes') setNoCubes();
   else if (k === 'split' || k === 'coords') uiDirty = 1;
   else if (k === 'wind') { chunkUni.uWind.value = OPT.wind ? 1 : 0; }
-  else if (k === 'res') layout();
-  else if (k === 'npc') { OPT.npc = false; if (typeof syncNpcOpt === 'function') syncNpcOpt(); }
   else if (k === 'sound' && OPT.sound) audioInit();
   saveOpt();
-}
-function renderHudOpts() {
-  const sz = ['Small', 'Medium', 'Large'], op = ['40%', '70%', '100%'];
-  $('hopts').innerHTML =
-    '<div class="btn" data-h="size">Controls Size: ' + sz[OPT.ctlSize == null ? 1 : OPT.ctlSize] + '</div>' +
-    '<div class="btn" data-h="op">Controls Opacity: ' + op[OPT.ctlOp == null ? 2 : OPT.ctlOp] + '</div>' +
-    '<div class="btn" data-h="bsize">Hotbar Size: ' + sz[OPT.barSize == null ? 1 : OPT.barSize] + '</div>' +
-    '<div class="btn" data-h="bop">Hotbar Opacity: ' + op[OPT.barOp == null ? 2 : OPT.barOp] + '</div>' +
-    '<div class="btn" data-h="stats">Hearts & Food: ' + (OPT.stats === false ? 'OFF' : 'ON') + '</div>' +
-    '<div class="btn" data-h="xhair">Crosshair: ' + (OPT.xhair ? 'ON' : 'OFF') + '</div>' +
-    '<div class="btn" data-h="lefty">Left-Handed: ' + (OPT.lefty ? 'ON' : 'OFF') + '</div>';
 }
 function hudBarScale(u, w) { return Math.min([0.8, 1, 1.2][OPT.barSize == null ? 1 : OPT.barSize], Math.max(0.8, (w - 8) / (202 * u))); }
 function applyHud(uOpt) {
@@ -6387,16 +6026,7 @@ function initAppMode() {
   } catch (e) { }
 }
 function openOpts(back) { optsBack = back; renderOpts(); $('o_new').style.display = back === 'title' ? '' : 'none'; newConf = false; $('o_new').textContent = 'New World'; setState('opts'); }
-function texInfo(msg) { $('tx_cur').textContent = 'In use: ' + (texPack ? texPack.name : 'Built-in textures'); $('tx_msg').textContent = msg; }
 function dirtBackground() { const dirt = 'url(' + tileURL('dirt', 0.62) + ')'; document.querySelectorAll('.dirt').forEach(el => { el.style.backgroundImage = dirt; }); }
-// the atlas pictures changed: redraw everything on screen that was made from them
-function refreshTextureUI() {
-  if(W && window.__roliModelsReady) W.chunks.forEach(c=>{if(c.mesh)c.dirty=true;});
-  dirtBackground(); drawLogo();
-  for (const el of slotEls) el._id = -1;
-  uiDirty = 1;
-  if (state === 'inv') renderInv();
-}
 
 // ------------------------------------------------------------------ inventory screen
 let pickSlot = null;
@@ -6769,7 +6399,6 @@ function invClick(e, right) {
   if (!t.closest('.invscale') || q('data-x') !== null) { sfx('click'); closeInv(); return; }
   let v;
   if (q('data-skin') !== null) { sfx('click'); openSkinEditor(); return; }
-  if (q('data-fs') !== null) { sfx('click'); toggleFS(); return; }
   if (q('data-recbook') !== null) { survBookOpen = false; sfx('click'); renderInv(); return; }
   if ((v = q('data-view')) !== null) { invView = (invView === v ? 'armor' : v); sfx('click'); renderInv(); return; }
   if ((v = q('data-rail')) !== null) {
@@ -6977,35 +6606,6 @@ function saveGame() {
  const ok=store.set('bc2_world',data);
  if(ok){hasSave=true;saveDirty=false;}
  return ok;
-}
-function exportWorld(){
- const data=(state==='title' ? store.get('bc2_world') : worldSnapshot());
- if(!data){toast('No saved world to export',3);return;}
- const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
- const a=document.createElement('a');a.href=url;a.download='Rolicraft-world-'+data.seed+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- toast('World backup downloaded',3);
-}
-function validSave(v){
- if(!v||v.v!==2||!Number.isInteger(v.seed)||v.seed< -2147483648||v.seed>2147483647||!Array.isArray(v.p)||v.p.length<5||!v.p.slice(0,5).every(Number.isFinite)||!['creative','survival'].includes(v.mode))return false;
- if(!v.ed||typeof v.ed!=='object'||Array.isArray(v.ed))return false;
- for(const [k,a] of Object.entries(v.ed)){
-  if(!/^\d+$/.test(k)||!Number.isSafeInteger(Number(k))||!Array.isArray(a)||a.length%2||a.length>65536)return false;
-  for(let i=0;i<a.length;i+=2)if(!Number.isInteger(a[i])||a[i]<0||a[i]>=32768||!Number.isInteger(a[i+1])||a[i+1]<0||a[i+1]>255)return false;
- }
- for(const key of ['hot','inv','cg'])if(v[key]!==undefined&&(!Array.isArray(v[key])||v[key].some(slot=>!Array.isArray(slot)||!Number.isInteger(slot[0])||slot[0]<0||slot[0]>255||!Number.isInteger(slot[1])||slot[1]<0||slot[1]>999||(slot[2]!==undefined&&(!Number.isInteger(slot[2])||slot[2]<0||slot[2]>2000)))))return false;
- if(v.spawn!==undefined&&(!Array.isArray(v.spawn)||v.spawn.length<3||!v.spawn.slice(0,3).every(Number.isFinite)))return false;
- if(v.st!==undefined&&(!Array.isArray(v.st)||v.st.length<6||!v.st.slice(0,6).every(Number.isFinite)))return false;
- if(v.fur!==undefined&&(!Array.isArray(v.fur)||v.fur.length>4096||v.fur.some(a=>!Array.isArray(a)||a.length!==12||!a.every(Number.isFinite))))return false;
- return true;
-}
-function importWorld(file){
- if(!file||file.size>12*1024*1024){toast('Save file too large or missing',4);return;}
- file.text().then(text=>{
-  let sv;try{sv=JSON.parse(text);}catch(e){toast('Invalid save file',4);return;}
-  if(!validSave(sv)){toast('Not a valid Rolicraft save',4);return;}
-  setLoad('Loading saved world...',0);$('title').classList.remove('on');state='load';running=false;
-  setTimeout(()=>{try{initWorld(sv.seed,sv);afterLoad=()=>{setState('play');if(!saveGame())toast('Storage unavailable: export a backup',5);};}catch(e){fail(e);}},40);
- }).catch(()=>toast('Could not read save file',4));
 }
 function seedFromText(text){
  // one canonical form for every player: trim, squash inner whitespace, fold case.
@@ -7466,6 +7066,8 @@ function bindInput() {
   $('bsn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); if (state !== 'play') return; if (!P.flying) { padSneak = !padSneak; uiDirty = 1; } });
   $('bsp').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); if (state !== 'play') return; sprintBtn = !sprintBtn; uiDirty = 1; });
   $('emo').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); if (state === 'play') { const w = $('emotewheel'); if (w && !w.classList.contains('off')) netEmoteClose(); else netEmoteOpen(); } });
+  // Orientation / fullscreen, one tap from inside the game instead of a row in Options.
+  $('rotb').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); rotateScreen(); });
   $('chb').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); if (state === 'play') { if (CHAT.open) netChatClose2(); else netChatOpen2(); } });
   // ---- jump / fly buttons
   const hold = (el, key, onTap) => {
@@ -7528,10 +7130,6 @@ function bindInput() {
   tap('p_back', resume);
   tap('p_opt', () => openOpts('pause'));
   tap('p_save', () => toast(saveGame() ? 'World saved' : 'Save failed: browser storage unavailable',4));
-  tap('p_export', exportWorld);
-  tap('t_export', exportWorld);
-  tap('t_import', () => {if(hasSave && confirmNew!=='import'){confirmNew='import';$('t_import').textContent='Replace? Tap again';return;} $('save_file').click();});
-  $('save_file').addEventListener('change',e=>{const f=e.target.files && e.target.files[0];e.target.value='';if(f)importWorld(f);});
   tap('p_title', () => {
     if (NET.role) {                       // pause menu: resume the multiplayer world, or really leave it
       if (!NET.leaveConf) { NET.leaveConf = true; setTimeout(() => { NET.leaveConf = false; }, 2500); resume(); return; }
@@ -7542,40 +7140,13 @@ function bindInput() {
   tap('o_done', () => setState(optsBack));
   // Force Update moved to a long-press on the title logo: it is a rare action and does
   // not belong in the options list, where it crowded the normal buttons.
-  tap('tx_load', () => $('tx_file').click());
-  tap('tx_def', () => { useDefaultTextures(); texInfo('Default textures are back'); });
-  tap('tx_done', () => openOpts(optsBack));
-  $('tx_file').addEventListener('change', e => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';                       // so the same file can be picked again
-    if (!files.length) return;
-    texInfo('Loading...');
-    loadTexturePack(files).then(r => texInfo(r.n + ' of ' + r.total + ' textures replaced' + (r.bad ? ', ' + r.bad + ' unreadable' : '') + (r.saved ? '' : '. Cannot be saved here: load it again next time')),
-      err => texInfo(String(err && err.message || err)));
-  });
   $('opts').addEventListener('click', e => {
     const el = e.target.closest('[data-o]'); if (!el || ghost()) return;
     const d = OPTDEF[+el.dataset.o], k = d[0];
     if (k === 'shader') { sfx('click'); renderShaderList(); setState('shm'); return; }
-    if (k === 'fs') { sfx('click'); toggleFS(); return; }
-    if (k === 'tex') { sfx('click'); texInfo(''); setState('tex'); return; }
-    if (k === 'hud') { sfx('click'); renderHudOpts(); setState('hcm'); return; }
     if (d[2]) { const i = d[2].indexOf(OPT[k]); OPT[k] = d[2][(i + 1) % d[2].length]; } else OPT[k] = !OPT[k];
     sfx('click'); applyOpt(k); renderOpts();
   });
-  $('hopts').addEventListener('click', e => {
-    const el = e.target.closest('[data-h]'); if (!el || ghost()) return;
-    const k = el.dataset.h;
-    if (k === 'size') OPT.ctlSize = ((OPT.ctlSize == null ? 1 : OPT.ctlSize) + 1) % 3;
-    else if (k === 'op') OPT.ctlOp = ((OPT.ctlOp == null ? 2 : OPT.ctlOp) + 1) % 3;
-    else if (k === 'bsize') OPT.barSize = ((OPT.barSize == null ? 1 : OPT.barSize) + 1) % 3;
-    else if (k === 'bop') OPT.barOp = ((OPT.barOp == null ? 2 : OPT.barOp) + 1) % 3;
-    else if (k === 'stats') OPT.stats = OPT.stats === false;
-    else if (k === 'lefty') OPT.lefty = !OPT.lefty;
-    else if (k === 'xhair') OPT.xhair = !OPT.xhair;
-    sfx('click'); applyHud(); layout(); renderHudOpts(); saveOpt();
-  });
-  tap('hc_done', () => setState(optsBack));
   $('iv').addEventListener('click', invClick);
   $('iv').addEventListener('contextmenu', e => { e.preventDefault(); invClick(e, true); });
   $('iv').addEventListener('input', e => { if (e.target && e.target.id === 'catq') { catQ = e.target.value; renderCat(); } });
@@ -12129,8 +11700,8 @@ function paintExtraTiles(g) {
   });
 }
 
-function boot(aimg, simg, seed0, savedAtlas) {
-  initAtlas(aimg, savedAtlas);
+function boot(aimg, simg, seed0) {
+  initAtlas(aimg);
   R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance', stencil: false });
   R.autoClear = false;
   try {
@@ -12185,7 +11756,7 @@ function boot(aimg, simg, seed0, savedAtlas) {
     setState, setMode, pick, teleport, newWorld, saveGame, cycleCam, toggleFly, breakBlock, placeBlock, target, giveItem, hurt, openInv, setCam(m) { camMode = m; },
     get chests() { return chests; }, openChest, closeChest, get equip() { return equip; }, armorPoints, canCraft, recipeFor, get invView() { return invView; }, set invView(v) { invView = v; }, renderInv, heightAt: (x, z) => W.heightAt(x, z), getBlock: (x, y, z) => W.getBlock(x, y, z),
     setBlock: (x, y, z, v) => { const r = setB(x, y, z, v); remeshNear(x, z); return r; }, startSwing, tick, layout, npcTick, npcReset, npcDamage, NpcBrain, openNpcMenu, closeNpcMenu, setNpcCommand, sendNpcChat,
-    get atlas() { return atlasImg; }, get chunkUni() { return chunkUni; }, get texPack() { return texPack; }, get mipped() { return atlasMip !== atlasTex; }, loadTexturePack, useDefaultTextures
+    get atlas() { return atlasImg; }, get chunkUni() { return chunkUni; }, get texPack() { return texPack; }, get mipped() { return atlasMip !== atlasTex; }
   };
   requestAnimationFrame(t => { last = t; frame(t); });
 }
@@ -12196,10 +11767,10 @@ function start(SEED_, EDITS) {
     if (!window.THREE) throw new Error('three.js missing');
     // wait for the pixel font, but never longer than 1.5 s
     const fnt = document.fonts && document.fonts.load ? Promise.race([document.fonts.load('16px MCFont').catch(() => 0), new Promise(r => setTimeout(r, 1500))]) : 0;
-    Promise.all([loadImg(TILES_PNG), loadImg(MODELS.steve.tex), fnt, loadSavedAtlas()]).then(a => { try {
+    Promise.all([loadImg(TILES_PNG), loadImg(MODELS.steve.tex), fnt]).then(a => { try {
       const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH;
       const cg = cv.getContext('2d'); cg.imageSmoothingEnabled = false; cg.drawImage(a[0], 0, 0); /* vanilla cherry/acacia/jungle tiles are baked into the atlas */
-      boot(cv, a[1], SEED_ | 0, a[3]); } catch (e) { fail(e); } }).catch(fail);
+      boot(cv, a[1], SEED_ | 0); } catch (e) { fail(e); } }).catch(fail);
   } catch (e) { fail(e); }
 }
 window.start = start;

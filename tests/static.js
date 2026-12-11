@@ -128,10 +128,34 @@ group('the options screen stays as designed');
   ok('no Force Update button in Options', !/id="o_upd"/.test(screen));
   ok('no build label under the buttons', !/id="o_build"/.test(screen));
   const ids = [...screen.matchAll(/id="([^"]+)"/g)].map(m => m[1]);
-  ok('Options still has its original controls',
-    ['opts', 't_import', 't_export', 'o_new', 'o_done'].every(i => ids.includes(i)), ids.join(','));
+  ok('Options keeps only the real settings and New World / Done',
+    ['opts', 'o_new', 'o_done'].every(i => ids.includes(i)), ids.join(','));
+  ok('no Import / Export Save rows in Options',
+    !/t_import|t_export/.test(screen));
+  const optdef = html.slice(html.indexOf('const OPTDEF'), html.indexOf('const isFS ='));
+  ok('no Customize HUD / Texture Pack / Resolution / Fullscreen rows survive',
+    !/id="hcm"|id="hopts"|id="tm"|id="tx_file"/.test(html)
+    && !/'(tex|hud|fs|res)'/.test(optdef), optdef.match(/'(tex|hud|fs|res)'/) || '');
   ok('Force Update is reachable by a hidden gesture',
     /getElementById\('logo'\)[\s\S]{0,400}?forceUpdate\(\)/.test(html));
+}
+
+group('textures and screen orientation');
+{
+  // The texture-pack feature is gone, but the built-in block atlas is the game's art:
+  // it must still be baked, uploaded and re-rendered exactly as before.
+  ok('built-in atlas source is intact', /const TILES_PNG\s*=/.test(html));
+  ok('atlas canvas pipeline is intact',
+    /function initAtlas\(img\)/.test(html) && /atlasCtx\(\)\.drawImage\(img, 0, 0\)/.test(html));
+  ok('atlas is still fed to the terrain shader',
+    /makeAtlasTextures\(\)/.test(html) && /new THREE\.Texture\(atlasImg\)/.test(html));
+  ok('no texture-pack loader left behind',
+    !/loadTexturePack|useDefaultTextures|TexCodec|saveAtlas\(/.test(html));
+  ok('resolution is pinned at 200% and re-pinned on save',
+    /OPT\.res\s*=\s*2/.test(html) && (html.match(/OPT\.res\s*=\s*2/g) || []).length >= 2);
+  ok('one orientation button lives on the HUD',
+    /class="tb" id="rotb"/.test(html) && /\$\('rotb'\)\.addEventListener/.test(html)
+    && /function rotateScreen\(\)/.test(html));
 }
 
 /* ------------------------------------------------------------------ player avatars */
