@@ -13,14 +13,26 @@
       {
         "source": "**/*.html",
         "headers": [
-          { "key": "Cache-Control", "value": "public, max-age=300, must-revalidate" },
-          { "key": "X-Content-Type-Options", "value": "nosniff" }
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, must-revalidate"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          }
         ]
       }
     ],
     "rewrites": [
-      { "source": "/join", "destination": "/index.html" },
-      { "source": "/play", "destination": "/index.html" }
+      {
+        "source": "/join",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/play",
+        "destination": "/index.html"
+      }
     ]
   }
 }

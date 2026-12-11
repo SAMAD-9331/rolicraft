@@ -94,6 +94,22 @@ https://your-project.web.app/join?seed=Dragon#seed=-1323778541
   runs client-side.
 - The Spark (free) plan blocks certain **executable** file types. A `.html` game is not affected.
 - Free quota is 10 GB stored / 10 GB transferred per month, which is plenty for a small group.
+- `firebase.json` sends `Cache-Control: no-cache, must-revalidate` for HTML, so a redeploy is picked up
+  on the next load instead of a phone serving a stale build.
+
+## Seeing an old version?
+
+Everything ships in a single `index.html`, so a cached copy means a cached *game*. Symptoms are
+bugs that were already fixed, or features that are missing — on one browser only.
+
+- **Options → Force Update** clears this site's caches and service worker, then reloads from the
+  network. It is the fastest fix and needs no computer.
+- On desktop, `Ctrl`+`Shift`+`R` (`Cmd`+`Shift`+`R` on macOS) forces a fresh fetch.
+- **Options** also shows the running build, e.g. `Build 2026-12-11-bootfix`. If your phone shows an
+  older build than a friend's, that copy is stale.
+- In-app browsers (opened from a chat app) and the standalone browser keep **separate** caches, so
+  the same phone can run two different builds. Link previews in chat apps also pin an old copy —
+  opening the link in a real browser tab is the reliable route.
 
 ## Deploy on Vercel
 
