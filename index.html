@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-11-pwa">
+<meta name="rolicraft-build" content="2026-12-11-savefix">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -6831,7 +6831,10 @@ function respawn() {
   if (lockOK) reqLock();
 }
 function setMode(m) {
-  m = 'survival'; mode = m; P.flying = false;
+  // This used to force 'survival' no matter what was asked, which silently downgraded a
+  // saved creative world on every load.
+  m = (m === 'creative') ? 'creative' : 'survival';
+  mode = m; P.flying = false;
   if (m === 'creative') { let any = false; for (const s of hot) if (s.id) any = true; if (!any) defaultHotbar(); }
   layout(); uiDirty = 1; saveDirty = true; showName();
 }
@@ -6910,14 +6913,56 @@ function initWorld(seed, sv) {
   petReset(); if (typeof npcReset === 'function') npcReset();
   buildOffsets(); lastPC = null; loading = true; saveDirty = false; uiDirty = 1;
 }
+// Are we actually in a live room right now? NET.role survives a failed host attempt, so
+// ask about a real connection instead.
+function netSessionActive() {
+  try { return !!(NET && NET.role && (netPeerAlive() || (NET.hostConn && NET.hostConn.open))); } catch (e) { return false; }
+}
+// Leaving a room: the host keeps the authoritative copy of the world, so its builds must
+// reach the save. A guest keeps their own local copy of the same seed and should also be
+// able to come back to it solo.
+function netAwaySave(reason) {
+  if (!W || loading) return false;
+  const host = NET.role === 'host';
+  // the host has every edit; a guest may still be mid-sync and only has what it applied
+  if (!host && NET.syncing) return false;
+  played = true;                       // worldSnapshot/saveGame guard on this
+  try {
+    const data = worldSnapshot();       // no MULTI check any more, so this works in a room
+    if (!data) return false;
+    data.seed = SEED | 0;
+    const ok = store.set('bc2_world', data);
+    if (ok) { hasSave = true; saveDirty = false; }
+    return ok;
+  } catch (e) { return false; }
+}
+// The host saves on a timer while the room is live: a phone that is killed while playing
+// never reaches the pause screen, and that is exactly when builds used to vanish.
+let netAutoTimer = 0;
+function netAutoSaveTick() {
+  try {
+    if (NET.role === 'host' && W && !loading && !NET.syncing && played) {
+      const data = worldSnapshot();
+      if (data) { data.seed = SEED | 0; if (store.set('bc2_world', data)) { hasSave = true; saveDirty = false; } }
+    }
+  } catch (e) { }
+  netAutoTimer = setTimeout(netAutoSaveTick, 6000);
+}
+function netAutoSaveStart() { if (!netAutoTimer) netAutoTimer = setTimeout(netAutoSaveTick, 6000); }
 function worldSnapshot() {
- if(MULTI || !W || loading)return null;
+ // MULTI used to be a hard no here, so a player who built a house in a shared world got
+ // nothing saved and quitting erased every build. The world is the same world whether or
+ // not other players are in it, so snapshot it; saveGame() decides whether to write.
+ if(!W || loading)return null;
  const ed={}; W.edits.forEach((m,k)=>{const a=[];m.forEach((v,i)=>a.push(i,v));ed[k]=a;});
  return {v:2,seed:SEED,mode,p:[+P.x.toFixed(3),+P.y.toFixed(3),+P.z.toFixed(3),+P.yaw.toFixed(3),+P.pitch.toFixed(3)],spawn:P.spawn,
   st:[P.hp,P.food,P.sat,P.xp,P.lvl,P.air],hot:hot.map(s=>[s.id,s.n,s.d||0]),inv:inv.map(s=>[s.id,s.n,s.d||0]),cg:cgrid.map(s=>[s.id,s.n,s.d||0]),sel,cam:camMode,time:+dayTime.toFixed(4),fly:P.flying,ed,eq:[equip.helmet.id,equip.helmet.d||0,equip.chest.id,equip.chest.d||0,equip.legs.id,equip.legs.d||0,equip.boots.id,equip.boots.d||0,equip.shield.id,equip.shield.d||0],ch:[...chests.values()].map(c=>[c.x,c.y,c.z].concat(c.slots.flatMap(s=>[s.id,s.n,s.d||0]))),fur:[...furnaces.values()].map(f=>[f.x,f.y,f.z,f.in.id,f.in.n,f.fu.id,f.fu.n,f.out.id,f.out.n,f.burn,f.burnTot,f.cook])};
 }
 function saveGame() {
- if(MULTI || !W || loading || (!hasSave && !played))return false;
+ // In a room the host owns the canonical world; guests must not overwrite their own save
+ // with a half-synced copy, and the host's save is written by netAutoSave().
+ if(netSessionActive())return false;
+ if(!W || loading || (!hasSave && !played))return false;
  const data=worldSnapshot();if(!data)return false;
  const ok=store.set('bc2_world',data);
  if(ok){hasSave=true;saveDirty=false;}
@@ -6970,9 +7015,20 @@ function newWorld(m, selectedSeed) {
     for (const s of hot) { s.id = 0; s.n = 0; s.d = 0; } for (const s of inv) { s.id = 0; s.n = 0; s.d = 0; } for (const s of cgrid) { s.id = 0; s.n = 0; s.d = 0; } resetStats();
     const _hm = (location.hash || '').match(/seed=(-?\d+)/);
     const _seed = (selectedSeed == null) ? (NET.role ? NET.seed : (SEED || (_hm ? (+_hm[1] | 0) : (Math.random()*4294967296)|0))) : selectedSeed;
-    initWorld(_seed | 0, null);
+    // Restore the save that belongs to this seed. newWorld() always passed null, so
+    // entering a world the player already had regenerated the terrain and threw away
+    // every block they had placed. Only a guest in a live room must not apply its own
+    // save - the host's snapshot owns the room.
+    let _sv = null;
+    try {
+      if (!(NET.role === 'client' && !NET.ready)) {
+        const saved = store.get('bc2_world');
+        if (saved && saved.v === 2 && (saved.seed | 0) === (_seed | 0) && validSave(saved)) _sv = saved;
+      }
+    } catch (e) { }
+    initWorld(_seed | 0, _sv);
     setMode(m);
-    afterLoad = () => { setState('play'); saveGame(); };
+    afterLoad = () => { setState('play'); netAutoSaveStart(); if (!netSessionActive()) saveGame(); };
   }, 40);
 }
 
@@ -7469,7 +7525,7 @@ function bindInput() {
   tap('p_title', () => {
     if (NET.role) {                       // pause menu: resume the multiplayer world, or really leave it
       if (!NET.leaveConf) { NET.leaveConf = true; setTimeout(() => { NET.leaveConf = false; }, 2500); resume(); return; }
-      NET.leaveConf = false; netLeave(); setState('title'); return;
+      NET.leaveConf = false; netAwaySave('leave'); netLeave(); setState('title'); return;
     }
     saveGame(); setState('title');
   });
@@ -7535,15 +7591,45 @@ function bindInput() {
     inviteJoin(parsed);
   });
   tap('w_back', () => setState('title'));
-  tap('w_card', () => { enterLandscape(); setState('play'); if (lockOK) reqLock(); });
+  tap('w_card', () => {
+    enterLandscape();
+    // A saved world used to open solo: no room, no invite link, no chat - which is why
+    // multiplayer "only worked on new seeds". Join the room for this world's seed too, the
+    // same way the seed screen does. The local save is loaded first so the player keeps
+    // their builds, then the room reconciles on top of it.
+    const sv = store.get('bc2_world');
+    const seed = (sv && Number.isInteger(sv.seed)) ? sv.seed : (SEED | 0);
+    const mode = (sv && sv.mode) || 'survival';
+    setState('play');
+    if (lockOK) reqLock();
+    try {
+      const label = netSeedTextFor(seed);
+      joinSeedWorld(mode, seed, label);
+    } catch (e) { }
+  });
   tap('w_new', () => { if (hasSave && !wConf) { wConf = true; $('w_new').textContent = 'Replace saved world? Tap again'; return; } wConf = false; $('wcs_go').textContent = hasSave ? 'Replace saved world' : 'Create New World'; $('seed_input').value = ''; setState('wcs'); });
   tap('wcs_back', () => setState('wm'));
   tap('wcs_go', () => { const st = $('seed_input').value; enterLandscape(); joinSeedWorld('survival', seedFromText(st), st.trim() || null); });
   tap('o_new', () => { if (!newConf) { newConf = true; $('o_new').textContent = 'Tap again: delete world'; return; } newConf = false; $('o_new').textContent = 'New World'; $('wcs_go').textContent = 'Create New World'; $('seed_input').value = ''; setState('wcs'); });
   tap('t_opt', () => openOpts('title'));
   tap('t_skin', () => openSkinEditor());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); if (state === 'play' && !MULTI) setState('pause'); } });
-  addEventListener('pagehide', saveGame);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      // in a room saveGame() refuses, so the host's builds have to go through netAwaySave
+      if (netSessionActive()) netAwaySave('hidden'); else saveGame();
+      if (state === 'play' && !MULTI) setState('pause');
+    }
+  });
+  // a phone that gets killed or swiped away only fires this one
+  const leaveSave = () => {
+    try {
+      if (!W || loading) return;
+      if (netSessionActive()) { if (NET.role === 'host') netAwaySave('pagehide'); }
+      else saveGame();
+    } catch (e) { }
+  };
+  addEventListener('pagehide', leaveSave);
+  addEventListener('beforeunload', leaveSave);
 }
 let padId = -1, padKey = '';
 function setPad(k) { pad.f = pad.s = 0; const jk = $('joyk'); if (jk) jk.style.transform = 'translate(0,0)'; }
@@ -9050,7 +9136,7 @@ function netJoin(mode, seedText, label) {
   }
   netTryHost(token);
 }
-function joinSeedWorld(mode, seed) { netJoin(mode, seed); }        // old name used by the seed screen
+function joinSeedWorld(mode, seed, label) { netJoin(mode, seed, label); }   // old name used by the seed screen
 
 // ---------------------------------------------------------------- invite links
 // A link carries the seed text so the friend lands in exactly the same room:
@@ -9059,6 +9145,12 @@ function joinSeedWorld(mode, seed) { netJoin(mode, seed); }        // old name u
 // The authoritative seed is the one the running world was generated from (SEED). NET.seed is
 // only the multiplayer view of it and netReset() wipes it, which is how links used to go out
 // as "seed=0" while the player stood in seed -1323778541.
+// a short readable label for a room we already know by number
+function netSeedTextFor(seed) {
+  const n = seed | 0;
+  if (NET.seedText && (NET.seed | 0) === n) return String(NET.seedText).slice(0, 40);
+  return String(n);
+}
 function liveSeed() {
   if (typeof SEED === 'number' && SEED) return SEED | 0;
   if (NET.seed) return NET.seed | 0;
@@ -9314,8 +9406,13 @@ function netBecomeClient(conn, token) {
   NET.lastPos = 0;                       // send our first position packet right away
 }
 function netStartWorld() {
-  if (W && !loading && typeof SEED !== 'undefined' && SEED === NET.seed) {         // free-cam / debug path: world already there
-    netWorldReady(); return;
+  // If the world for this seed is already up we must NOT rebuild it: a player entering a
+  // saved world would watch their own builds get regenerated away. Just open the room on
+  // top of the existing world.
+  if (W && !loading && typeof SEED !== 'undefined' && SEED === NET.seed) {
+    MULTI = true;
+    netWorldReady();
+    return;
   }
   MULTI = true; WS = null;
   newWorld(NET.mode === 'creative' ? 'creative' : 'survival', NET.seed);
@@ -9486,8 +9583,18 @@ function netHostGone() {
 }
 function netFail(reason) {
   const seed = NET.seed, mode = NET.mode;
+  const already = !!(W && !loading && typeof SEED !== 'undefined' && SEED === (seed | 0));
   netReset(NET.token);
   console.warn('Multiplayer unavailable:', reason);
+  // If this world is already up - which is the case when a saved world could not reach a
+  // room - rebuild nothing. Rebuilding regenerated the terrain and destroyed every block
+  // the player had placed, which is why builds vanished when a room failed to start.
+  if (already) {
+    MULTI = true;                        // keep playing, keep trying, just without a room
+    toast('Multiplayer unavailable (' + reason + ')\nPlaying Seed ' + seed + ' offline - your world is untouched', 6);
+    netStatus('Offline · Seed ' + seed, true);
+    return;
+  }
   toast('Multiplayer unavailable (' + reason + ')\nStarting Seed ' + seed + ' offline', 6);
   netStatus('Offline · Seed ' + seed, true);
   EDITS0 = [];
@@ -12056,6 +12163,10 @@ function boot(aimg, simg, seed0, savedAtlas) {
   window.__dbg = {
     P, input, anim, OPT, hot, inv, cgrid, ITEMS, RECIPES, gridMatch, gridCraft, pet, npc, mine, others, keys,
     get mobKinds(){return Object.keys(MOB_CFG);}, get mobs(){return activeMobs;}, spawnNaturalMob,
+    // The networking state is module-scoped, so expose it read-only for diagnostics and
+    // for the automated browser tests that caught the save/invite bugs.
+    get NET() { return NET; }, get SEED() { return SEED; },
+    netSessionActive: () => netSessionActive(), netAwaySave: (r) => netAwaySave(r), worldSnapshot: () => worldSnapshot(), inviteURL: () => inviteURL(),
     get W() { return W; }, get B() { return B; }, get state() { return state; }, get mode() { return mode; }, get loading() { return loading; }, get hit() { return hit; },
     get meshes() { return meshes; }, get busy() { return streamBusy; }, get fps() { return fpsA; }, get cam() { return cam; }, get sel() { return sel; }, get time() { return dayTime; }, set time(v) { dayTime = v; },
     set freeCam(v) { freeCam = v; }, get furnaces() { return furnaces; }, get SMELT() { return SMELT; }, get FUEL() { return FUEL; }, tapAttack, openFurnace, closeFurn, get rig() { return myRig; }, get scene() { return scene; }, get clouds() { return clouds; }, mouse, pad, btn, tch, drops, rainAudio, itemGeo, set weather(v){ weatherPower=v; }, get locked() { return locked; }, get mineTouch() { return mineTouch; }, get aim() { return [aimOn, aimX, aimY, aimId]; },
