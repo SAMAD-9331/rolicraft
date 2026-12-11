@@ -105,8 +105,9 @@ bugs that were already fixed, or features that are missing — on one browser on
 - **Options → Force Update** clears this site's caches and service worker, then reloads from the
   network. It is the fastest fix and needs no computer.
 - On desktop, `Ctrl`+`Shift`+`R` (`Cmd`+`Shift`+`R` on macOS) forces a fresh fetch.
-- **Options** also shows the running build, e.g. `Build 2026-12-11-bootfix`. If your phone shows an
-  older build than a friend's, that copy is stale.
+- **Options** also shows the running build, e.g. `Build 2026-12-11-invite-fix`. If your phone shows an
+  older build than a friend's, that copy is stale. Bump the `rolicraft-build` value in the `<head>`
+  whenever you deploy, so the label identifies the exact version.
 - In-app browsers (opened from a chat app) and the standalone browser keep **separate** caches, so
   the same phone can run two different builds. Link previews in chat apps also pin an old copy —
   opening the link in a real browser tab is the reliable route.
