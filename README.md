@@ -97,6 +97,24 @@ https://your-project.web.app/join?seed=Dragon#seed=-1323778541
 - `firebase.json` sends `Cache-Control: no-cache, must-revalidate` for HTML, so a redeploy is picked up
   on the next load instead of a phone serving a stale build.
 
+## Your builds are saved, including in multiplayer
+
+A world belongs to its player, not to a room. Whatever you build is saved whether you are playing
+alone or with friends:
+
+- **The host of a room saves automatically every few seconds**, so a phone that dies mid-session
+  keeps the builds. Guests keep their own local copy of the same seed.
+- Leaving a room, closing the tab, backgrounding the app and locking the phone all save first.
+- A room that fails to connect no longer rebuilds the world under you - your blocks stay exactly
+  where they were.
+
+**A saved world is a multiplayer world too.** Tap **My World** and it enters the room for that
+world's seed the same way *Create New World* does, so you can invite friends to a world you have
+been building for days. The local save loads first, so your builds are there immediately.
+
+> Older versions silently forced every world to *survival* and refused to save anything while in a
+> room. Both are fixed.
+
 ## Install it as an app (no store, no Chrome menu digging)
 
 Rolicraft is a full app, not just a page: it installs to the home screen, opens fullscreen with no
