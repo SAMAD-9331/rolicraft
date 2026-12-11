@@ -97,6 +97,40 @@ https://your-project.web.app/join?seed=Dragon#seed=-1323778541
 - `firebase.json` sends `Cache-Control: no-cache, must-revalidate` for HTML, so a redeploy is picked up
   on the next load instead of a phone serving a stale build.
 
+## Install it as an app (no store, no Chrome menu digging)
+
+Rolicraft is a full app, not just a page: it installs to the home screen, opens fullscreen with no
+address bar, and keeps playing with no internet at all once it has loaded once.
+
+**Android (Chrome or any Chromium browser)**
+
+1. Open the site.
+2. Open **Options** inside the game.
+3. If an **Install App** button is showing, tap it and confirm.
+4. If it is not showing yet, the hint under it names the exact menu entry for your browser
+   (usually ⋮ → *Install app* or *Add to Home screen*).
+
+**iPhone / iPad (Safari)**
+
+1. Open the site **in Safari** (not a chat app's preview).
+2. Tap the **Share** button.
+3. Choose **Add to Home Screen**, then **Add**.
+
+Either way you get a Rolicraft icon in the app drawer. Tapping it opens the game straight away,
+fullscreen, with its own task in the recents list — so it never fights Chrome's tabs or an in-app
+browser for the URL.
+
+**Why this fixes the "it only works in one browser" mess:** an installed app has its own storage and
+its own cache, and it is not affected by whatever the chat app preview did to the link. Update it
+from **Options → Force Update**; the service worker fetches the new build on the next launch.
+
+**What is used for this** (`manifest.webmanifest`, `sw.js`, `icons/`)
+
+- `display: fullscreen`, icon set from 48 to 512, plus a maskable icon for Android's shape cropping.
+- The service worker is **network-first for the game page**, so a deploy is picked up immediately and
+  the cached copy is only a fallback offline. Icons and the manifest are cache-first.
+- The page keeps the screen awake while playing, so an installed session does not dim mid-game.
+
 ## Seeing an old version?
 
 Everything ships in a single `index.html`, so a cached copy means a cached *game*. Symptoms are

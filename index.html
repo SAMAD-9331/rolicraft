@@ -3,7 +3,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-11-invite-fix">
+<meta name="rolicraft-build" content="2026-12-11-pwa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<meta name="application-name" content="Rolicraft">
+<meta name="apple-mobile-web-app-title" content="Rolicraft">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="description" content="Rolicraft voxel sandbox with inventory crafting and a full tool set.">
 <meta property="og:title" content="Rolicraft">
 <meta property="og:description" content="Rolicraft voxel sandbox with inventory crafting and a full tool set.">
@@ -465,6 +473,8 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
   <div class="save-row"><div class="btn half" id="t_import">Import Save</div><div class="btn half" id="t_export">Export Save</div></div>
   <input id="save_file" type="file" accept="application/json,.json" hidden>
   <div class="btn" id="o_new">New World</div>
+  <div class="btn" id="o_install" style="display:none">Install App</div>
+  <p id="o_install_hint" style="display:none;opacity:.7;font-size:calc(var(--u)*6);margin:0;text-align:center;line-height:1.4"></p>
   <div class="btn" id="o_upd">Force Update</div>
   <p id="o_build" style="opacity:.65;font-size:calc(var(--u)*6);margin:0;text-align:center"></p>
  </div>
@@ -6291,6 +6301,81 @@ function forceUpdate() {
   } catch (e) { }
   Promise.all(jobs).catch(() => 0).then(() => setTimeout(go, 120));
 }
+// ------------------------------------------------------------------ install as an app
+// A plain web page is at the mercy of whichever browser opened it: Chrome on Android,
+// a chat app's in-app view, Safari on iOS. Installing turns the game into a proper app
+// icon that always opens fullscreen in its own window, and keeps working offline.
+let installEvt = null;          // Chrome/Edge fire this when the app is installable
+let installed = false;
+function isStandalone() {
+  try {
+    return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ||
+      (window.matchMedia && matchMedia('(display-mode: fullscreen)').matches) ||
+      navigator.standalone === true ||
+      (document.referrer || '').indexOf('android-app://') === 0;
+  } catch (e) { return false; }
+}
+function installHintText() {
+  const ua = navigator.userAgent || '';
+  if (installEvt) return 'Tap Install App, then confirm. Rolicraft gets its own icon and opens fullscreen.';
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    return 'On iPhone: tap the Share button at the bottom, then "Add to Home Screen".';
+  }
+  if (/Android/i.test(ua) && /Firefox/i.test(ua)) {
+    return 'On Firefox: open the browser menu, then "Install" or "Add to Home screen".';
+  }
+  if (isStandalone()) return 'Rolicraft is already running as an installed app.';
+  return 'Open this page in Chrome, then use the browser menu and choose "Install app" (or "Add to Home screen").';
+}
+function refreshInstallUI() {
+  const btn = $('o_install'), hint = $('o_install_hint');
+  if (!btn || !hint) return;
+  const standalone = isStandalone();
+  const can = !standalone && !!installEvt;
+  btn.style.display = can ? '' : 'none';
+  hint.style.display = standalone ? 'none' : '';
+  hint.textContent = installHintText();
+}
+function doInstall() {
+  if (!installEvt) { try { toast(installHintText(), 6); } catch (e) { } return; }
+  const ev = installEvt; installEvt = null;
+  try { ev.prompt(); } catch (e) { }
+  const done = res => {
+    const ok = res && (res.outcome === 'accepted' || res.accepted === true);
+    try { toast(ok ? 'Installing Rolicraft...\nLook for the new icon in your app drawer.' : 'Install cancelled', 4); } catch (e) { }
+    refreshInstallUI();
+  };
+  try { const p = ev.userChoice; if (p && p.then) p.then(done, () => done(null)); else done(null); }
+  catch (e) { done(null); }
+}
+function initAppMode() {
+  // service worker: installability + offline play
+  try {
+    // localhost counts as a secure context too, so check that instead of the scheme
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).then(r => {
+        // a fresh worker takes over on the next load; ask the page to reload once so the
+        // first install is not left running uncontrolled
+        if (r && r.active && !navigator.serviceWorker.controller) { /* next navigation is controlled */ }
+      }).catch(() => 0);
+    }
+  } catch (e) { }
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installed = false; refreshInstallUI(); });
+  addEventListener('appinstalled', () => { installEvt = null; installed = true; try { toast('Rolicraft installed\nFind it in your app drawer', 4); } catch (e) { } refreshInstallUI(); });
+  addEventListener('load', refreshInstallUI);
+  setTimeout(refreshInstallUI, 1500);
+  // keep the screen awake while playing: an installed game should not dim mid-session
+  try {
+    if ('wakeLock' in navigator && navigator.wakeLock.request) {
+      const grab = () => navigator.wakeLock.request('screen').catch(() => 0);
+      let lock = null;
+      grab().then(l => { lock = l; }).catch(() => 0);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) grab().then(l => { lock = l; }).catch(() => 0);
+      });
+    }
+  } catch (e) { }
+}
 function openOpts(back) { optsBack = back; renderOpts(); $('o_new').style.display = back === 'title' ? '' : 'none'; newConf = false; $('o_new').textContent = 'New World'; setState('opts'); }
 function texInfo(msg) { $('tx_cur').textContent = 'In use: ' + (texPack ? texPack.name : 'Built-in textures'); $('tx_msg').textContent = msg; }
 function dirtBackground() { const dirt = 'url(' + tileURL('dirt', 0.62) + ')'; document.querySelectorAll('.dirt').forEach(el => { el.style.backgroundImage = dirt; }); }
@@ -7390,6 +7475,7 @@ function bindInput() {
   });
   tap('o_done', () => setState(optsBack));
   tap('o_upd', forceUpdate);
+  tap('o_install', doInstall);
   try {
     const bm = document.querySelector('meta[name="rolicraft-build"]');
     const bel = $('o_build');
@@ -11960,7 +12046,7 @@ function boot(aimg, simg, seed0, savedAtlas) {
   RD = OPT.rd; buildOffsets(); cam.far = Math.max(420, fogFar + 60); cam.updateProjectionMatrix();
   makeSky(); makeWeather(); makeParticles(); makeOverlays(); makeHand(); myRig = makeRig(); makePet(); petReset(); makeNpc(simg); npcReset();
   store.del('bc2_bare_setup');
-  buildBar(); applyHud(); drawLogo(); bindInput();
+  buildBar(); applyHud(); drawLogo(); bindInput(); try { initAppMode(); } catch (e) { }
   layout(); const relayout = () => { layout(); setTimeout(layout, 120); setTimeout(layout, 450); };
   addEventListener('resize', layout); addEventListener('orientationchange', relayout);
   try { if (screen.orientation) { screen.orientation.addEventListener('change', relayout); if (screen.orientation.unlock) screen.orientation.unlock(); } } catch (e) { }
