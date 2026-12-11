@@ -8900,10 +8900,16 @@ function netPeerAlive() { const p = NET.peer; return !!(p && !p.destroyed && !p.
 function netEnsurePeer(cb) {
   if (typeof Peer === 'function') { cb(true); return; }
   const urls = [window.__peerCdn || 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
-  let i = 0;
+  let i = 0, answered = false;
+  // Never leave the caller waiting: a blocked CDN (school wifi, some mobile carriers) used to
+  // leave the player staring at "Building terrain..." forever, because neither onload nor
+  // onerror fired for the script tag.
+  const answer = ok => { if (answered) return; answered = true; clearTimeout(deadline); cb(ok); };
+  const deadline = setTimeout(() => answer(typeof Peer === 'function'), 6000);
   const next = () => {
-    if (typeof Peer === 'function') { cb(true); return; }
-    if (i >= urls.length) { cb(false); return; }
+    if (answered) return;
+    if (typeof Peer === 'function') { answer(true); return; }
+    if (i >= urls.length) { answer(false); return; }
     const sc = document.createElement('script');
     sc.src = urls[i++]; sc.async = true;
     sc.onload = () => { setTimeout(next, 60); };
@@ -8964,15 +8970,23 @@ function joinSeedWorld(mode, seed) { netJoin(mode, seed); }        // old name u
 // A link carries the seed text so the friend lands in exactly the same room:
 //   https://site/?seed=Dragon#seed=<number>
 // The readable part is what we parse; the hash is the numeric seed already resolved by the host.
+// The authoritative seed is the one the running world was generated from (SEED). NET.seed is
+// only the multiplayer view of it and netReset() wipes it, which is how links used to go out
+// as "seed=0" while the player stood in seed -1323778541.
+function liveSeed() {
+  if (typeof SEED === 'number' && SEED) return SEED | 0;
+  if (NET.seed) return NET.seed | 0;
+  return 0;
+}
 function netSeedText() {
-  const raw = (NET.seedText != null && String(NET.seedText).length) ? String(NET.seedText) : String(NET.seed);
-  return raw.trim().slice(0, 40) || String(NET.seed);
+  const raw = (NET.seedText != null && String(NET.seedText).length) ? String(NET.seedText) : String(liveSeed());
+  return raw.trim().slice(0, 40) || String(liveSeed());
 }
 function inviteURL() {
   try {
     const base = location.origin + location.pathname;
     const txt = encodeURIComponent(netSeedText());
-    return base + '?seed=' + txt + '#seed=' + (NET.seed | 0);
+    return base + '?seed=' + txt + '#seed=' + liveSeed();
   } catch (e) { return ''; }
 }
 // read a seed from any of: full URL, "?seed=x#seed=123" fragment, bare seed text, or a seed number
@@ -9024,10 +9038,14 @@ function fallbackCopy(str, done) {
   } catch (e) { try { if (done) done(false); } catch (x) { } }
 }
 function inviteCopy() {
-  if (!NET.role) { toast('Create a world first - then you can invite friends', 3); return; }
+  // The link only needs the seed, which is known as soon as a world exists. Requiring NET.role
+  // meant that a player whose signalling was down (or who was between retries) was told
+  // "Create a world first" while standing in a fully generated world, and got no link at all.
   const url = inviteURL();
   if (!url) { toast('Could not build the invite link', 3); return; }
-  copyText(url, 'Invite link copied\nRoom ' + NET.code + ' - send it to a friend');
+  const seat = NET.role ? ('Room ' + NET.code + ' - send it to a friend')
+                        : ('Seed ' + netSeedText() + ' - send it to a friend');
+  copyText(url, 'Invite link copied\n' + seat);
 }
 // shown to the host once the world is up, so inviting is one tap
 let inviteShown = false;
