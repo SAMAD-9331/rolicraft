@@ -21,6 +21,24 @@ that one file, so `index.html` is the only file you need to deploy.
 A small status line in the corner shows the room, the seed and the player count, e.g.
 `Room: 4242 · Seed 4242 · Online: 2 Players`.
 
+### Invite links (the easy way to play together)
+
+The host taps **Copy Invite Link** (pause menu, or the card that appears when the world starts) and
+sends it to a friend. The friend opens the link and lands in the **same world** — no seed typing,
+no room code, nothing to configure.
+
+The link looks like:
+
+```
+https://your-site.vercel.app/?seed=Dragon#seed=-1323778541
+```
+
+- The readable part (`?seed=Dragon`) is the seed text, so the link still means something to a human.
+- The hash (`#seed=...`) is the already-resolved number, so the numeric seed always wins even if the
+  hashing ever changes.
+- Manual joining also works: **Create New World → Join with Invite Link**, paste the link (or just
+  type `Dragon`), and you join the same room.
+
 ### Room chat & emotes
 
 - **Chat button** in the top HUD (or `T` on a keyboard) opens the room chat box. Type a message and

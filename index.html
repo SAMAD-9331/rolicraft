@@ -369,6 +369,14 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 #emotewheel .em{width:calc(var(--u)*34);height:calc(var(--u)*34);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*.6);background:#222a32;border:calc(var(--u)*1) solid #4b5560;border-radius:calc(var(--u)*1.4);color:#fff;font-size:calc(var(--u)*6);text-align:center;line-height:1.05}
 #emotewheel .em:active,#emotewheel .em.on{background:#37424e;border-color:#7fd4ff}
 #emotewheel .em b{font-size:calc(var(--u)*13);font-weight:normal;line-height:1}
+#w_join_input{width:100%;box-sizing:border-box;background:#1b2026;border:calc(var(--u)*1) solid #59626d;color:#fff;font:inherit;font-size:calc(var(--u)*7.5);padding:calc(var(--u)*2);border-radius:calc(var(--u)*1);outline:none;text-align:center}
+#w_join_input:focus{border-color:#7fd4ff}
+#invitebanner{position:absolute;left:50%;top:calc(58px + var(--sat));transform:translateX(-50%);z-index:8;display:none;flex-direction:column;gap:calc(var(--u)*2);align-items:center;padding:calc(var(--u)*2.5) calc(var(--u)*4);background:rgba(12,14,17,.93);border:calc(var(--u)*1) solid #7fd4ff;border-radius:calc(var(--u)*2);box-shadow:0 calc(var(--u)*3) calc(var(--u)*9) rgba(0,0,0,.6);max-width:92vw;text-align:center}
+#invitebanner.on{display:flex}
+#invitebanner .ib-t{font-size:calc(var(--u)*7.5);color:#cfe9ff;line-height:1.35;text-shadow:1px 1px #000}
+#invitebanner .ib-row{display:flex;gap:calc(var(--u)*2);flex-wrap:wrap;justify-content:center}
+#invitebanner .chatbtn{font-size:calc(var(--u)*7.5);padding:calc(var(--u)*2) calc(var(--u)*4)}
+#hud.off #invitebanner{display:none!important}
 #hud.off #chatbox,#hud.off #chatform,#hud.off #emotewheel{display:none!important}
 #hud.screenov #chatbox,#hud.screenov #chatform{display:none!important}
 #emotewheel .emx{grid-column:span 4;height:calc(var(--u)*16);font-size:calc(var(--u)*6.5);background:#3a2a2a;border:calc(var(--u)*1) solid #6b4b4b;border-radius:calc(var(--u)*1.2);color:#ffb3b3;display:flex;align-items:center;justify-content:center}
@@ -385,6 +393,10 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
   <div class="chatbtn" id="chatsend">Send</div>
  </div>
  <div id="emotewheel" class="off"></div>
+ <div id="invitebanner">
+  <div class="ib-t" id="ib_text"></div>
+  <div class="ib-row"><div class="chatbtn" id="ib_copy">Copy Invite Link</div><div class="chatbtn" id="ib_close">Close</div></div>
+ </div>
  <div id="cross"></div>
  <div id="dbg"></div>
  <div id="topbtn"><div id="npc_hud_btn" style="display:none"></div><div class="tb" id="cm"><svg viewBox="0 0 16 16"><path fill="none" stroke="#fff" stroke-width="1.5" d="M1 8c2-3.4 4.4-5 7-5s5 1.6 7 5c-2 3.4-4.4 5-7 5S3 11.4 1 8z"/><circle cx="8" cy="8" r="2.5" fill="#fff"/></svg></div><div class="tb" id="emo"><svg viewBox="0 0 16 16"><circle cx="8" cy="3.4" r="2"/><path d="M7 6h2v3.2l2.6 4.3-1.6.9L8 10.8 6 14.4l-1.6-.9L7 9.2zM2 6.2l1-1.3 4 2.3-.6 1.3zM14 6.2l-1-1.3-4 2.3.6 1.3z"/></svg></div><div class="tb" id="chb"><svg viewBox="0 0 16 16"><path d="M2 2.5h12v8H8.6L5 14v-3.5H2z"/></svg></div><div class="tb" id="pz"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v1.8h-11zM2.5 7.1h11v1.8h-11zM2.5 10.7h11v1.8h-11z"/></svg></div></div>
@@ -415,6 +427,7 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 <div class="scr" id="pm">
  <h1>Game Menu</h1>
  <div class="btn" id="p_back">Back to Game</div>
+ <div class="btn" id="p_invite">Copy Invite Link</div>
  <div class="btn" id="p_opt">Options</div>
  <div class="save-row"><div class="btn half" id="p_save">Save Now</div><div class="btn half" id="p_export">Export Save</div></div>
  <div class="btn" id="p_title">Save and Quit to Title</div>
@@ -423,6 +436,8 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
  <h1>Play</h1>
  <div class="wcard" id="w_card" data-start="true"><i id="w_icon"></i><div>My World<small>Survival</small></div></div>
  <div class="btn" id="w_new">Create New World</div>
+ <div class="btn" id="w_join">Join with Invite Link</div>
+ <input id="w_join_input" type="text" maxlength="300" placeholder="Paste a game link or seed here" autocomplete="off" spellcheck="false">
  <div class="btn" id="w_back">Back</div>
 </div>
 <div class="scr dirt" id="wcs">
@@ -6851,7 +6866,8 @@ function newWorld(m, selectedSeed) {
   setTimeout(() => {
     for (const s of hot) { s.id = 0; s.n = 0; s.d = 0; } for (const s of inv) { s.id = 0; s.n = 0; s.d = 0; } for (const s of cgrid) { s.id = 0; s.n = 0; s.d = 0; } resetStats();
     const _hm = (location.hash || '').match(/seed=(-?\d+)/);
-    initWorld(selectedSeed == null ? (_hm ? (+_hm[1] | 0) : (Math.random()*4294967296)|0) : selectedSeed, null);
+    const _seed = (selectedSeed == null) ? (NET.role ? NET.seed : (SEED || (_hm ? (+_hm[1] | 0) : (Math.random()*4294967296)|0))) : selectedSeed;
+    initWorld(_seed | 0, null);
     setMode(m);
     afterLoad = () => { setState('play'); saveGame(); };
   }, 40);
@@ -7297,6 +7313,8 @@ function bindInput() {
   // ---- buttons
   const tap = (id, fn) => $(id).addEventListener('click', e => { e.preventDefault(); if (ghost()) return; audioInit(); sfx('click'); fn(e); });
   /* NPC HUD button removed */
+  $('ib_copy').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); inviteCopy(); });
+  $('ib_close').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); inviteHide(); });
   $('chatsend').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); const inp = $('chatinput'); if (netChatSend(inp.value)) { inp.value = ''; } netChatClose2(); });
   $('chatinput').addEventListener('keydown', e => {
     e.stopPropagation();
@@ -7337,6 +7355,7 @@ function bindInput() {
     e.stopPropagation();
     audioInit(); sfx('click'); npcInvGive(+el.dataset.give, 1);
   });
+  tap('p_invite', () => { inviteCopy(); });
   tap('p_back', resume);
   tap('p_opt', () => openOpts('pause'));
   tap('p_save', () => toast(saveGame() ? 'World saved' : 'Save failed: browser storage unavailable',4));
@@ -7398,11 +7417,18 @@ function bindInput() {
   tap('t_cont', () => { enterLandscape(); setState('wm'); });
   tap('sh_done', () => openOpts(optsBack));
   $('shl').addEventListener('click', e => { const el = e.target.closest('[data-s]'); if (!el || ghost()) return; sfx('click'); OPT.shader = el.dataset.s; saveOpt(); renderShaderList(); });
+  tap('w_join', () => {
+    const v = ($('w_join_input') || {}).value || '';
+    const parsed = parseInvite(v);
+    if (!parsed) { toast('Paste an invite link or type a seed\nExample: Dragon', 3.5); return; }
+    try { $('w_join_input').value = ''; } catch (e) { }
+    inviteJoin(parsed);
+  });
   tap('w_back', () => setState('title'));
   tap('w_card', () => { enterLandscape(); setState('play'); if (lockOK) reqLock(); });
   tap('w_new', () => { if (hasSave && !wConf) { wConf = true; $('w_new').textContent = 'Replace saved world? Tap again'; return; } wConf = false; $('wcs_go').textContent = hasSave ? 'Replace saved world' : 'Create New World'; $('seed_input').value = ''; setState('wcs'); });
   tap('wcs_back', () => setState('wm'));
-  tap('wcs_go', () => { const st = $('seed_input').value; enterLandscape(); joinSeedWorld('survival', seedFromText(st)); });
+  tap('wcs_go', () => { const st = $('seed_input').value; enterLandscape(); joinSeedWorld('survival', seedFromText(st), st.trim() || null); });
   tap('o_new', () => { if (!newConf) { newConf = true; $('o_new').textContent = 'Tap again: delete world'; return; } newConf = false; $('o_new').textContent = 'New World'; $('wcs_go').textContent = 'Create New World'; $('seed_input').value = ''; setState('wcs'); });
   tap('t_opt', () => openOpts('title'));
   tap('t_skin', () => openSkinEditor());
@@ -8820,7 +8846,7 @@ const NET = {
   token: 0, role: '', seed: 0, mode: 'survival', joinNonce: '', code: '',
   peer: null, hostConn: null, hostId: '', conns: new Map(),
   ready: false, syncing: false, resyncT: 0, retryT: 0, syncEdits: [], lastPos: 0, statusT: 0,
-  pendingB: [], remoteCount: 1, stT: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null
+  pendingB: [], remoteCount: 1, stT: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null
 };
 function netStatus(text, on) {
   const el = $('net-status'); if (!el) return;
@@ -8863,7 +8889,13 @@ function netEnsurePeer(cb) {
   next();
 }
 function netClearRemotes() {
-  others.forEach(o => { scene.remove(o.rig.g); scene.remove(o.rig.shadow); if (o.label && o.label.parent) o.label.parent.remove(o.label); });
+  others.forEach(o => {
+    try {
+      if (!o) return;
+      if (o.rig) { if (o.rig.g) scene.remove(o.rig.g); if (o.rig.shadow) scene.remove(o.rig.shadow); }
+      if (o.label && o.label.parent) o.label.parent.remove(o.label);
+    } catch (e) { }
+  });
   others.clear();
 }
 function netDropPeer() {
@@ -8885,10 +8917,11 @@ function netReset(token) {
   netStatus(null);
 }
 // entry point used by the seed screen: same seed -> same room
-function netJoin(mode, seedText) {
+function netJoin(mode, seedText, label) {
   netReset(NET.token);
   const token = ++NET.token;
   NET.seed = seedText | 0;
+  NET.seedText = (label != null && String(label).length) ? String(label).slice(0, 40) : null;
   NET.mode = mode || 'survival';
   NET.code = netRoomCode(NET.seed) || 'random';
   NET.joinNonce = 'n' + Math.random().toString(36).slice(2, 9);
@@ -8902,6 +8935,96 @@ function netJoin(mode, seedText) {
   netTryHost(token);
 }
 function joinSeedWorld(mode, seed) { netJoin(mode, seed); }        // old name used by the seed screen
+
+// ---------------------------------------------------------------- invite links
+// A link carries the seed text so the friend lands in exactly the same room:
+//   https://site/?seed=Dragon#seed=<number>
+// The readable part is what we parse; the hash is the numeric seed already resolved by the host.
+function netSeedText() {
+  const raw = (NET.seedText != null && String(NET.seedText).length) ? String(NET.seedText) : String(NET.seed);
+  return raw.trim().slice(0, 40) || String(NET.seed);
+}
+function inviteURL() {
+  try {
+    const base = location.origin + location.pathname;
+    const txt = encodeURIComponent(netSeedText());
+    return base + '?seed=' + txt + '#seed=' + (NET.seed | 0);
+  } catch (e) { return ''; }
+}
+// read a seed from any of: full URL, "?seed=x#seed=123" fragment, bare seed text, or a seed number
+function parseInvite(str) {
+  const raw = String(str == null ? '' : str).trim();
+  if (!raw) return null;
+  let txt = '';
+  try {
+    const looksURL = /^https?:\/\//i.test(raw) || raw.indexOf('?') >= 0 || raw.indexOf('#') >= 0;
+    if (looksURL) {
+      const u = new URL(/^https?:\/\//i.test(raw) ? raw : ('https://x.invalid/' + raw.replace(/^\//, '')));
+      const q = u.searchParams.get('seed');
+      if (q != null && q !== '') txt = q;
+      else {
+        const m = (u.hash || '').match(/seed=(-?\d+)/);
+        if (m) return { seed: (+m[1] | 0), text: null };
+      }
+      if (!txt) {
+        const m2 = (u.hash || '').match(/seed=([^&]+)/);
+        if (m2) { try { txt = decodeURIComponent(m2[1]); } catch (e) { txt = m2[1]; } }
+      }
+    }
+  } catch (e) { txt = ''; }
+  if (!txt) txt = raw;                       // the player pasted a plain seed like "Dragon" or "4242"
+  txt = txt.trim().slice(0, 40);
+  if (!txt) return null;
+  return { seed: seedFromText(txt), text: txt };
+}
+function copyText(str, okMsg) {
+  const done = ok => { try { toast(ok ? (okMsg || 'Invite link copied\nSend it to a friend, they join your world') : 'Copy failed - link:\n' + str, ok ? 3.5 : 8); } catch (e) { } };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext !== false) {
+      navigator.clipboard.writeText(str).then(() => done(true), () => fallbackCopy(str, done));
+      return;
+    }
+  } catch (e) { }
+  fallbackCopy(str, done);
+}
+function fallbackCopy(str, done) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = str; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, str.length);
+    const ok = document.execCommand && document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (done) done(!!ok); else toast(str, 8);
+  } catch (e) { try { if (done) done(false); } catch (x) { } }
+}
+function inviteCopy() {
+  if (!NET.role) { toast('Create a world first - then you can invite friends', 3); return; }
+  const url = inviteURL();
+  if (!url) { toast('Could not build the invite link', 3); return; }
+  copyText(url, 'Invite link copied\nRoom ' + NET.code + ' - send it to a friend');
+}
+// shown to the host once the world is up, so inviting is one tap
+let inviteShown = false;
+function inviteBanner() {
+  if (!NET.role || NET.role !== 'host') return;
+  if (typeof netOnlineCount === 'function' && netOnlineCount() > 1) return;   // someone already joined
+  const b = $('invitebanner'), t = $('ib_text');
+  if (!b || !t) return;
+  t.textContent = 'Invite friends to Seed ' + netSeedText() + '\nThey open your link and land in this same world.';
+  b.classList.add('on');
+}
+function inviteHide() { const b = $('invitebanner'); if (b) b.classList.remove('on'); }
+// called from the seed screen and from the invite row on the world screen
+function inviteJoin(parsed) {
+  if (!parsed) { toast('Paste a valid invite link or a seed', 3); return false; }
+  try { $('invitebanner').classList.remove('on'); } catch (e) { }
+  enterLandscape();
+  netJoin('survival', parsed.seed, parsed.text);
+  toast('Joining Seed ' + (parsed.text || parsed.seed) + '...', 2.5);
+  return true;
+}
 function netProbeSocket(p) { try { return (p && p.socket) ? p.socket : ((p && p._socket) ? p._socket : null); } catch (e) { return null; } }
 function netTryHost(token) {
   const id = netRoomId(NET.seed);
@@ -9071,6 +9194,7 @@ function netStartWorld() {
 }
 // ---------------------------------------------------------------- host side
 function netHostAccept(conn, token) {
+  try { inviteHide(); } catch (e) { }
   let joined = false;
   const join = () => {
     if (joined) return;
@@ -9099,7 +9223,10 @@ function netHostDrop(peerId, token) {
 function netPeerLeave(id) {
   const o = others.get(id);
   if (!o) return;
-  try { scene.remove(o.rig.g); scene.remove(o.rig.shadow); if (o.label && o.label.parent) o.label.parent.remove(o.label); } catch (e) { }
+  try {
+    if (o.rig) { if (o.rig.g) scene.remove(o.rig.g); if (o.rig.shadow) scene.remove(o.rig.shadow); }
+    if (o.label && o.label.parent) o.label.parent.remove(o.label);
+  } catch (e) { }
   others.delete(id);
 }
 function netSendAll(m, except) {
@@ -9164,6 +9291,7 @@ function netSnapshot(conn) {
 }
 function netWorldReady() {
   if (NET.role !== 'host') return;
+  try { setTimeout(() => { try { if (NET.role === 'host' && netOnlineCount() === 1) inviteBanner(); } catch (e) { } }, 1200); } catch (e) { }
   NET.ready = true;
   NET.lastPos = 0;                       // the host also starts streaming its own position
   netStatusShow('');
@@ -11825,7 +11953,33 @@ function start(SEED_, EDITS) {
   } catch (e) { fail(e); }
 }
 window.start = start;
-(function () { const h = location.hash || ''; const sm = h.match(/seed=(-?\d+)/); if (h.indexOf('tp=') >= 0) { try { store.del('bc2_world'); } catch (e) { } } start(sm ? (+sm[1] | 0) : ((Math.random() * 2147483647) | 0), []); })();
+(function () {
+  // Opening an invite link (?seed=Name#seed=123) drops the player straight into that room.
+  let inviteSeed = null, inviteText = null;
+  try {
+    const q = new URLSearchParams(location.search || '').get('seed');
+    const hh = (location.hash || '').match(/seed=(-?\d+)/);
+    if (q != null && q !== '') { inviteText = decodeURIComponent(q).slice(0, 40); }
+    if (hh) inviteSeed = (+hh[1] | 0);
+    if (inviteSeed == null && inviteText) inviteSeed = seedFromText(inviteText);
+  } catch (e) { }
+  const h = location.hash || '';
+  const sm = h.match(/seed=(-?\d+)/);
+  if (h.indexOf('tp=') >= 0) { try { store.del('bc2_world'); } catch (e) { } }
+  if (inviteSeed != null) {
+    start(inviteSeed, []);
+    const go = () => {
+      if (!window.THREE || !W) { setTimeout(go, 250); return; }
+      try { enterLandscape(); } catch (e) { }
+      try { netJoin('survival', inviteSeed, inviteText); } catch (e) { }
+      try { toast('Joining invited world: ' + (inviteText || inviteSeed), 3); } catch (e) { }
+      try { history.replaceState(null, '', location.pathname); } catch (e) { }
+    };
+    setTimeout(go, 600);
+  } else {
+    start(sm ? (+sm[1] | 0) : ((Math.random() * 2147483647) | 0), []);
+  }
+})();
 
 })();
 </script>
