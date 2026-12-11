@@ -4,8 +4,7 @@ Browser-based Rolicraft game with **seed-based multiplayer** — no server of ou
 
 ## Play
 
-Open `index.html` (or `rolicraft.html`, an identical copy) in a browser, or host the file on any
-static host such as Vercel. Everything — engine, textures, audio, world generation — is inlined in
+Open `index.html` in a browser, or host the file on any static host such as Vercel. Everything — engine, textures, audio, world generation — is inlined in
 that one file, so `index.html` is the only file you need to deploy.
 
 ## Multiplayer: same seed = same world

@@ -6805,7 +6805,10 @@ function importWorld(file){
  }).catch(()=>toast('Could not read save file',4));
 }
 function seedFromText(text){
- const t=text.trim();if(!t){const _m=(location.hash||'').match(/seed=(-?\d+)/);return _m?(+_m[1]|0):((Math.random()*4294967296)|0);}
+ // one canonical form for every player: trim, squash inner whitespace, fold case.
+ // that way "Dragon", "dragon" and " DRAGON " all open the very same seed and room.
+ const t=String(text==null?'':text).trim().replace(/\s+/g,' ').toLowerCase();
+ if(!t){const _m=(location.hash||'').match(/seed=(-?\d+)/);return _m?(+_m[1]|0):((Math.random()*4294967296)|0);}
  if(/^[+-]?\d+$/.test(t)){try{return Number(BigInt.asIntN(32,BigInt(t)));}catch(e){}}
  let h=0;for(let i=0;i<t.length;i++)h=(Math.imul(h,31)+t.charCodeAt(i))|0;return h;
 }
