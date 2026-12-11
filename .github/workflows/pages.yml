@@ -1,0 +1,48 @@
+# Publish the game to GitHub Pages.
+#
+# The whole game is one index.html plus the manifest, the worker and the icons, so there is
+# no build step: the repository root is uploaded as-is. Only the files a browser needs are
+# copied into the artifact; the tests, the README and the deploy configs stay out of it.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time. Never cancel a run that is already publishing, because that can
+# leave the Pages site half-updated.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site
+          cp index.html manifest.webmanifest sw.js favicon.ico icon-512.png _site/
+          cp -r icons _site/
+          # A .nojekyll file stops Pages from running Jekyll over the upload. Nothing here
+          # needs Jekyll, and without it any path starting with an underscore is dropped.
+          touch _site/.nojekyll
+          ls -la _site
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
