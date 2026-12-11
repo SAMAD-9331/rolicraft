@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-11-simple">
+<meta name="rolicraft-build" content="2026-12-11-autoupdate">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -5936,6 +5936,28 @@ function applyHud(uOpt) {
   uiDirty = 1;
 }
 // A page that was cached before a fix shipped keeps running the old code even after a reload,
+// A phone can sit on an old document for weeks: the installed app remembers the build it
+// was opened with, and the browser's HTTP cache serves that copy even when a newer one is
+// live. On every launch, quietly ask the server for its build marker and, if it differs
+// from ours, clear the caches and reload once. Silent by design - the player should never
+// have to know that a build was stale.
+const MY_BUILD = (document.querySelector('meta[name=rolicraft-build]') || {}).content || '';
+async function checkRemoteBuild() {
+  if (!MY_BUILD || reloadingForUpdate) return;
+  // a manual force-update must not be undercut by this check racing it
+  if (sessionStorage.getItem('bc2_buildcheck') === '1') return;
+  try {
+    const r = await fetch('index.html?probe=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const t = await r.text();
+    const m = t.match(/rolicraft-build"\s+content="([^"]+)"/);
+    if (!m || !m[1] || m[1] === MY_BUILD) return;
+    reloadingForUpdate = true;
+    sessionStorage.setItem('bc2_buildcheck', '1');     // one automatic reload, never a loop
+    try { if (window.caches && caches.keys) (await caches.keys()).forEach(k => caches.delete(k)); } catch (e) { }
+    location.replace(location.pathname + '?fresh=' + Date.now());
+  } catch (e) { }
+}
 // which is exactly how a long-since-fixed boot crash can still appear on a phone.
 // This drops the caches for this origin and re-fetches the page from the network.
 function forceUpdate() {
@@ -5954,6 +5976,7 @@ function forceUpdate() {
 // A plain web page is at the mercy of whichever browser opened it: Chrome on Android,
 // a chat app's in-app view, Safari on iOS. Installing turns the game into a proper app
 // icon that always opens fullscreen in its own window, and keeps working offline.
+let reloadingForUpdate = false;  // one reload per new build, never a loop
 let installEvt = null;          // Chrome/Edge fire this when the app is installable
 let installed = false;
 function isStandalone() {
@@ -6002,10 +6025,33 @@ function initAppMode() {
   try {
     // localhost counts as a secure context too, so check that instead of the scheme
     if ('serviceWorker' in navigator && window.isSecureContext) {
+      // A new worker announces itself from activate(). Clear our caches and reload once, so
+      // a phone that was last opened weeks ago lands on the build that is live now instead
+      // of the one its own cache remembers.
+      navigator.serviceWorker.addEventListener('message', async e => {
+        const d = e.data || {};
+        if (d.rolicraft !== 'updated' || reloadingForUpdate) return;
+        reloadingForUpdate = true;
+        const go = () => { try { location.replace(location.pathname + '?fresh=' + Date.now()); } catch (err) { location.reload(); } };
+        Promise.all(((window.caches && caches.keys) ? await caches.keys() : []).map(k => caches.delete(k)))
+          .catch(() => 0).then(() => setTimeout(go, 60));
+      });
       navigator.serviceWorker.register('sw.js', { scope: './' }).then(r => {
-        // a fresh worker takes over on the next load; ask the page to reload once so the
-        // first install is not left running uncontrolled
-        if (r && r.active && !navigator.serviceWorker.controller) { /* next navigation is controlled */ }
+        if (!r) return;
+        // Already waiting = a new build is on the server but this page still runs the old one.
+        if (r.waiting) { try { r.waiting.postMessage({ rolicraft: 'takeover' }); } catch (e) { } }
+        r.addEventListener('updatefound', () => {
+          const nw = r.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            // installed + something already controlling us = this is an update, not a first run
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              try { nw.postMessage({ rolicraft: 'takeover' }); } catch (e) { }
+            }
+          });
+        });
+        // ask the browser to look for a new sw.js now, on every launch
+        try { r.update().catch(() => 0); } catch (e) { }
       }).catch(() => 0);
     }
   } catch (e) { }
@@ -6027,6 +6073,8 @@ function initAppMode() {
   addEventListener('appinstalled', () => { installEvt = null; installed = true; try { toast('Rolicraft installed\nFind it in your app drawer', 4); } catch (e) { } refreshInstallUI(); });
   addEventListener('load', refreshInstallUI);
   setTimeout(refreshInstallUI, 1500);
+  // let the title screen paint first, then quietly look for a newer build on the server
+  setTimeout(() => { try { checkRemoteBuild(); } catch (e) { } }, 2500);
   // keep the screen awake while playing: an installed game should not dim mid-session
   try {
     if ('wakeLock' in navigator && navigator.wakeLock.request) {

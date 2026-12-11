@@ -7,10 +7,12 @@
  *      the cached copy is only a fallback when the network fails. When a new build is
  *      found the cache is replaced immediately.
  *
- * The page itself can also clear this worker: Options -> Force Update unregisters
- * registrations and drops Cache Storage, which this file deliberately allows.
+ * The page itself can also clear this worker: hold the title logo for three seconds
+ * (the hidden gesture) to unregister it and drop Cache Storage, which this file allows.
+ * CACHE must be bumped on every deploy. A service worker whose bytes never change is
+ * never re-installed, and the phone keeps the first copy it ever downloaded.
  */
-const CACHE = 'rolicraft-v2';
+const CACHE = 'rolicraft-v3';     // bump on every deploy: an unchanged sw.js is never re-installed
 const ASSETS = [
   './',
   './index.html',
@@ -36,6 +38,10 @@ self.addEventListener('activate', event => {
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
+      // Tell every open window that this worker is new. The page answers by clearing its
+      // own caches and reloading, so a phone can never sit on a build from weeks ago.
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then(clients => clients.forEach(c => { try { c.postMessage({ rolicraft: 'updated', cache: CACHE }); } catch (e) { } }))
   );
 });
 
