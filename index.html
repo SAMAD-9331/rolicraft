@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-net-strong-ui-copyright">
+<meta name="rolicraft-build" content="2026-12-12-multiplayer-host-retry">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -9259,20 +9259,36 @@ function netStartClient(token) {
     });
     conn.on('data', d => netClientData(d, token));
     conn.on('close', () => { if (token === NET.token && NET.hostConn === conn && NET.role === 'client') netHostGone(); });
-    conn.on('error', e => { console.warn('Host connection error:', e); });
+    conn.on('error', e => {
+      console.warn('Host connection error:', e);
+      if (e && e.type === 'peer-unavailable') netRetryClient(token, peer, conn, tm, 'The host of Seed ' + NET.seed + ' is not reachable yet');
+    });
   });
   peer.on('error', e => {
     if (token !== NET.token || NET.peer !== peer) return;
-    if (e && e.type === 'peer-unavailable') { clearTimeout(tm); netFail('The host of Seed ' + NET.seed + ' went offline'); }
+    if (e && e.type === 'peer-unavailable') netRetryClient(token, peer, NET.hostConn, tm, 'Could not reach the host of Seed ' + NET.seed);
     else if (e && (e.type === 'network' || e.type === 'socket-error' || e.type === 'server-error' || e.type === 'socket-closed')) {
       if (NET.hostConn && NET.hostConn.open) return;          // already connected: ignore signalling noise
-      NET.clientTries = (NET.clientTries || 0) + 1;
-      if (NET.clientTries <= 2) { setTimeout(() => { if (token === NET.token && !NET.role) netStartClient(token); }, 1200); return; }
-      clearTimeout(tm); netFail((e && e.message) || 'PeerJS error');
+      netRetryClient(token, peer, NET.hostConn, tm, (e && e.message) || 'PeerJS error');
     }
     else if (!(NET.hostConn && NET.hostConn.open)) { clearTimeout(tm); netFail((e && e.message) || 'PeerJS error'); }
   });
   peer.on('disconnected', () => { if (token === NET.token) { try { peer.reconnect(); } catch (e) { } } });
+}
+function netRetryClient(token, peer, conn, tm, reason) {
+  if (token !== NET.token || NET.peer !== peer || NET.role) return;
+  clearTimeout(tm);
+  if (NET.clientTries >= 4) { netFail(reason); return; }
+  NET.clientTries++;
+  const attempt = NET.clientTries;
+  netStatus('Room: ' + NET.code + ' · Host not ready, retrying (' + attempt + '/4)...', true);
+  if (NET.hostConn === conn) NET.hostConn = null;
+  try { if (conn) conn.close(); } catch (e) { }
+  NET.peer = null;
+  try { peer.destroy(); } catch (e) { }
+  setTimeout(() => {
+    if (token === NET.token && !NET.role) netStartClient(token);
+  }, Math.min(800 * attempt, 3200));
 }
 function netBecomeClient(conn, token) {
   NET.role = 'client'; NET.migrating = false; NET.hostLast = performance.now(); NET.reqT = performance.now(); NET.reqN = 0;

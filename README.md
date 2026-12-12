@@ -82,6 +82,8 @@ with `Y` on a keyboard.
 - If the PeerJS signalling cloud is briefly unreachable the game retries, and as a last resort
   starts the seed offline as host and keeps re-claiming the room id in the background, so friends
   can still join once the network recovers.
+- When a guest arrives while the host is still claiming the seed room, it retries the host
+  connection briefly instead of immediately dropping into offline play.
 - If the host leaves, guests are told and keep playing the same world solo. Re-enter the same seed
   to host it yourself.
 - Blocked CDN? The game falls back to a mirror (`jsdelivr` → `unpkg`) for the PeerJS script.

@@ -66,6 +66,9 @@ ok('pagehide saves a room world',
 /* a failed room must never rebuild the world under the player */
 ok('netFail keeps an already-built world',
   /function netFail\([\s\S]{0,900}?already[\s\S]{0,400}?if \(already\)/.test(html));
+ok('guest retries when a host is still claiming the room',
+  /function netRetryClient\([\s\S]{0,900}?NET\.clientTries >= 4[\s\S]{0,500}?netStartClient\(token\)/.test(html) &&
+  /peer-unavailable'\) netRetryClient/.test(html));
 
 /* ------------------------------------------------------------------ saved worlds + rooms */
 group('saved worlds can be played with friends');
