@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-public-room">
+<meta name="rolicraft-build" content="2026-12-12-public-switch">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -440,6 +440,7 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 <div class="scr dirt" id="wm">
  <h1>Play</h1>
  <div class="wcard" id="w_card" data-start="true"><i id="w_icon"></i><div>My World<small>Survival</small></div></div>
+ <div class="btn" id="w_pub">Public: ON</div>
  <div class="btn" id="w_new">Create New World</div>
  <div class="btn" id="w_back">Back</div>
 </div>
@@ -5827,7 +5828,7 @@ function setState(s) {
   if (s === 'title') { const SPL = ['Hi there!', '100% pure fun!', 'Villagers sleep in beds!', 'Made on a phone!', 'Now with skins!', 'Pixel perfect!', 'Do not dig straight down!', 'Mind the cobblestone stairs!', 'Also try Rolicraft!', 'Sleep through the night!', 'Open source vibes!']; const sp = $('splash'); if (sp) sp.textContent = SPL[Math.random() * SPL.length | 0]; }
   if (s === 'opts') { renderOpts(); }
   if (s === 'npcm') { renderNpcMenu(); }
-  if (s === 'wm') { $('w_card').style.display = hasSave ? '' : 'none'; wConf = false; $('w_new').textContent = 'Create New World'; $('w_icon').style.backgroundImage = 'url(' + tileURL('grass_block_side', 0) + ')'; }
+  if (s === 'wm') { try { $('w_pub').textContent = publicLabel(); } catch (e) { } $('w_card').style.display = hasSave ? '' : 'none'; wConf = false; $('w_new').textContent = 'Create New World'; $('w_icon').style.backgroundImage = 'url(' + tileURL('grass_block_side', 0) + ')'; }
   if (s === 'pause') renderPauseMenu();
   if (s === 'play') { played = true; uiDirty = 1; if (prev === 'title' || prev === 'load') hint(); }
   {   // corner status: only while a room is actually being played
@@ -7467,23 +7468,15 @@ function bindInput() {
   tap('mp_go', mpGo);
   tap('sh_done', () => openOpts(optsBack));
   $('shl').addEventListener('click', e => { const el = e.target.closest('[data-s]'); if (!el || ghost()) return; sfx('click'); OPT.shader = el.dataset.s; saveOpt(); renderShaderList(); });
-  tap('w_back', () => setState('title'));
-  tap('w_card', () => {
-    // Tapping Play drops the player into the public room, so opening the site is enough to
-    // end up in the same world as everybody else. A save whose seed is NOT the public seed
-    // is a private world the player built earlier; open that one directly as before, or the
-    // player would land in the public world and think their builds were wiped.
-    const sv = store.get('bc2_world');
-    const savedSeed = (sv && Number.isInteger(sv.seed)) ? sv.seed : null;
-    if (savedSeed != null && savedSeed !== PUBLIC_SEED) {
-      enterLandscape();
-      try { netReset(NET.token); } catch (e) { }
-      setState('play');
-      if (lockOK) reqLock();
-      return;
-    }
-    startPublic();
+  tap('w_pub', () => {
+    const next = !publicOn();
+    store.set(PUBLIC_OPT_KEY, next);
+    try { $('w_pub').textContent = publicLabel(); } catch (e) { }
+    sfx('click');
+    toast(next ? 'Public world: others can join' : 'Private: same world, no players', 2.5);
   });
+  tap('w_back', () => setState('title'));
+  tap('w_card', playFromMenu);
   tap('w_new', () => { if (hasSave && !wConf) { wConf = true; $('w_new').textContent = 'Replace saved world? Tap again'; return; } wConf = false; $('wcs_go').textContent = hasSave ? 'Replace saved world' : 'Create New World'; $('seed_input').value = ''; setState('wcs'); });
   tap('wcs_back', () => setState('wm'));
   tap('wcs_go', () => { startSolo(seedFromText($('seed_input').value)); });
@@ -9098,6 +9091,33 @@ function netRoomId(seed) {
 // so a private world can never be mistaken for the public one.
 const PUBLIC_SEED = -1000000007;              // ~1e9: outside the reachable text-seed range in practice
 const PUBLIC_ROOM = 'rolicraft-public-v1';
+// Play -> Public ON/OFF. ON (the default) puts the player in the shared public room, so
+// opening the site is enough to meet everybody. OFF opens the public terrain but joins no
+// room at all: same world, no players, no invitation to strangers. This is a switch the
+// player controls per device, stored with the other options.
+const PUBLIC_OPT_KEY = 'bc2_public';
+function publicOn() {
+  const v = store.get(PUBLIC_OPT_KEY);
+  return v === null || v === undefined ? true : !!v;      // default ON
+}
+function publicLabel() {
+  return 'Public: ' + (publicOn() ? 'ON' : 'OFF');
+}
+// The one place that decides what Play does, so the button and the card can never diverge.
+function playFromMenu() {
+  const sv = store.get('bc2_world');
+  const savedSeed = (sv && Number.isInteger(sv.seed)) ? sv.seed : null;
+  // A private world the player built earlier: open it as itself, or it looks wiped.
+  if (savedSeed != null && savedSeed !== PUBLIC_SEED) {
+    enterLandscape();
+    try { netReset(NET.token); } catch (e) { }
+    setState('play');
+    if (lockOK) reqLock();
+    return;
+  }
+  if (publicOn()) { startPublic(); return; }
+  startSolo(PUBLIC_SEED);                                 // same terrain, no room
+}
 function netRoomIdFromText(text) {
   // A room is always addressed by its canonical numeric seed: "Dragon", "dragon" and
   // " -DRAGON " fold to one number, and "007" and "7" fold to the same world.

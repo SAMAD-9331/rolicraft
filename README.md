@@ -59,6 +59,10 @@ sent, and nothing agreed on: everybody who opens the game ends up in the same te
   room in two, so `tests/static.js` asserts there is exactly one such call, inside that helper
 - a save on this device whose seed is **not** the public seed is a private world: Play opens
   that one instead. Landing in the public world would look like the builds were wiped
+- **Public ON/OFF** sits under My World on the Play screen. ON (the default) is the shared room.
+  OFF opens the *same* terrain with **no room at all** — no players, no invite, no traffic —
+  which is what a player wants when they just feel like building alone. The choice is stored
+  per device (`bc2_public`)
 
 Multiplayer with a chosen world still works exactly as before: type a seed, or send an invite
 link.
