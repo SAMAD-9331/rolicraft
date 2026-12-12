@@ -43,6 +43,41 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### Nothing in the HUD overlaps anything else
+
+On a phone the HUD text ran **under** the three centre icons, and its second line repeated the
+player count the first line already carried, so a two-line block climbed into the icons.
+
+The icons measure ~72 units, so a row of text beside them can only ever be a stub. The HUD text
+now sits **just below** that row with the full width, and says the count once:
+
+```
+[icons]                         6 → 40
+● Online · Online: 2 Players   46 → 84
+Hosting
+        Room: 9 · Seed 9 · ...  94 → 131
+```
+
+The room banner and the invite banner were moved down to keep the same order on a small screen,
+and a test asserts the stacking rather than trusting a screenshot.
+
+Verified at 420×860 (the phone that reported it): HUD/icons/banner/invite report `clashes: none`,
+and the full text renders without being clipped.
+
+### A guest who arrives too early is caught up
+
+If a guest joined while the host was still generating the world, `netHostAccept` skipped the
+snapshot (`if (NET.ready) netSnapshot(conn)`) and **nothing retried it** — the guest sat on
+`Connecting to Seed ...` for ever, which is what the screenshot showed.
+
+- the host now retries a snapshot for any connected guest that has not confirmed one
+  (`netSyncUnsytnced`, on a shared timer)
+- the guest confirms with `{ t: 'synced' }`, so the host stops re-sending
+- a guest whose host never answers publishes its own copy of the seed instead of hanging
+
+Verified by joining a world **during** the host's build: the guest cleared the loader in 5 s and
+landed as `role client` in the right room.
+
 ### The loading screen never outlives the load
 
 Joining a well-built world could freeze a player on `Connecting to Seed ...` while the game was

@@ -98,6 +98,34 @@ ok('the page carries a build stamp', !!buildStamp, String(buildStamp));
 // already built and playable behind it. The overlay was shown when a join started and only ever
 // removed by one branch of the chunk builder; initWorld() set loading = true without touching
 // the overlay, so the old text stayed on top of a live world.
+/* ---------------------------------------------------------------- the HUD furniture must not collide */
+// On a phone the HUD text ran under the three centre icons, and the second line repeated the
+// player count the first line already had, so a two-line block climbed into the icons.
+group('nothing in the HUD overlaps anything else');
+ok('the HUD text sits below the icon row, not beside it',
+  /#dbg\{[^}]*top:calc\(6px \+ var\(--sat\) \+ var\(--u\)\*20\)/.test(html));
+ok('the HUD text may use the full width',
+  /#dbg\{[^}]*max-width:calc\(100% - 16px - var\(--sal\) - var\(--sar\)\)/.test(html));
+ok('the second HUD line never repeats the player count',
+  !/Hosting' : 'Joined'\) \+ ' · ' \+ netCountText/.test(html) && /if \(NET\.role === 'host'\) s \+= 'Hosting'/.test(html));
+ok('the room banner starts below the HUD text',
+  /#net-status\{[^}]*top:calc\(46px \+ var\(--sat\) \+ var\(--u\)\*24\)/.test(html));
+ok('the invite banner starts below both',
+  /#invitebanner\{[^}]*top:calc\(46px \+ var\(--sat\) \+ var\(--u\)\*52\)/.test(html));
+
+/* ---------------------------------------------------------------- a guest can never be left behind */
+// A guest that joined while the host was still generating the world asked for a snapshot that
+// did not exist yet, and nothing retried it: the guest sat on "Connecting to Seed ..." for ever.
+group('a guest who arrives too early is caught up');
+ok('the host retries a snapshot for an unconfirmed guest',
+  /function netSyncUnsytnced\(\)/.test(html) && /netSyncLoop\(\);/.test(html));
+ok('the guest confirms once it has the world',
+  /function netConfirmSynced\(\)/.test(html) && /\{ t: 'synced' \}/.test(html));
+ok('the host stops re-sending after the confirmation',
+  /if \(d && d\.t === 'synced'\) \{ netMarkSynced\(conn\); return; \}/.test(html));
+ok('a guest that never receives publishes its own copy instead of hanging',
+  /function netClientJoinTimeout\(token\)/.test(html) && /No world data - playing your own copy/.test(html));
+
 group('the loading screen cannot outlive the load');
 ok('leaving the load state always drops the loader',
   /if \(s !== 'load'\) \{ try \{ if \(!loading\) hideLoad\(\); \} catch \(e\) \{ \} \}/.test(html));

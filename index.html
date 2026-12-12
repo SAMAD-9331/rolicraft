@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-no-stuck-loader">
+<meta name="rolicraft-build" content="2026-12-12-hud-clean">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -31,7 +31,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;oversc
 #hud.off{display:none}
 #hud.screenov #bottom{display:none}
 #hud.screenov #toast{display:none}
-#net-status{position:fixed;right:calc(8px + var(--sar));top:calc(46px + var(--sat));z-index:20;display:none;max-width:min(90vw,420px);padding:calc(var(--u)*3) calc(var(--u)*5);border:var(--u) solid rgba(255,255,255,.5);background:rgba(0,0,0,.6);color:#fff;font-size:calc(var(--u)*8);line-height:1.34;text-align:right;text-shadow:calc(var(--u)*1) calc(var(--u)*1) #3f3f3f;pointer-events:none}
+#net-status{position:fixed;right:calc(8px + var(--sar));top:calc(46px + var(--sat) + var(--u)*24);z-index:20;display:none;max-width:min(90vw,420px);padding:calc(var(--u)*3) calc(var(--u)*5);border:var(--u) solid rgba(255,255,255,.5);background:rgba(0,0,0,.6);color:#fff;font-size:calc(var(--u)*8);line-height:1.34;text-align:right;text-shadow:calc(var(--u)*1) calc(var(--u)*1) #3f3f3f;pointer-events:none}
 #net-status.on{display:block}
 #net-status[hidden]{display:none!important}
 .sh{text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #3f3f3f}
@@ -39,7 +39,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;oversc
 #cross{position:absolute;left:50%;top:50%;width:calc(var(--u)*9);height:calc(var(--u)*9);margin:calc(var(--u)*-4.5) 0 0 calc(var(--u)*-4.5);background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;display:none}
 #hud.xh #cross{display:block}
 /* top-left info */
-#dbg{position:absolute;left:calc(8px + var(--sal));top:calc(6px + var(--sat));font-size:calc(var(--u)*9);line-height:1.05;white-space:pre;text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #3f3f3f}
+#dbg{position:absolute;left:calc(8px + var(--sal));top:calc(6px + var(--sat) + var(--u)*20);font-size:calc(var(--u)*9);line-height:1.05;white-space:pre;text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #3f3f3f;pointer-events:none;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 16px - var(--sal) - var(--sar));min-width:0}
+/* The three icons are centred in the top row and measure ~72 units, so a row of text beside them
+   can only ever be a stub. Sitting the text just under that row gives it the full width and keeps
+   every word the player needs - the state and the player count. */
 /* top buttons */
 #topbtn{position:absolute;left:50%;top:calc(6px + var(--sat));transform:translateX(-50%);display:flex;gap:calc(var(--u)*3)}
 #cm{position:absolute;right:calc(8px + var(--sar));top:calc(6px + var(--sat))}
@@ -378,7 +381,7 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 #emotewheel .em b{font-size:calc(var(--u)*13);font-weight:normal;line-height:1}
 #w_join_input{width:100%;box-sizing:border-box;background:#1b2026;border:calc(var(--u)*1) solid #59626d;color:#fff;font:inherit;font-size:calc(var(--u)*7.5);padding:calc(var(--u)*2);border-radius:calc(var(--u)*1);outline:none;text-align:center}
 #w_join_input:focus{border-color:#7fd4ff}
-#invitebanner{position:absolute;left:50%;top:calc(58px + var(--sat));transform:translateX(-50%);z-index:8;display:none;flex-direction:column;gap:calc(var(--u)*2);align-items:center;padding:calc(var(--u)*2.5) calc(var(--u)*4);background:rgba(12,14,17,.93);border:calc(var(--u)*1) solid #7fd4ff;border-radius:calc(var(--u)*2);box-shadow:0 calc(var(--u)*3) calc(var(--u)*9) rgba(0,0,0,.6);max-width:92vw;text-align:center}
+#invitebanner{position:absolute;left:50%;top:calc(46px + var(--sat) + var(--u)*52);transform:translateX(-50%);z-index:8;display:none;flex-direction:column;gap:calc(var(--u)*2);align-items:center;padding:calc(var(--u)*2.5) calc(var(--u)*4);background:rgba(12,14,17,.93);border:calc(var(--u)*1) solid #7fd4ff;border-radius:calc(var(--u)*2);box-shadow:0 calc(var(--u)*3) calc(var(--u)*9) rgba(0,0,0,.6);max-width:92vw;text-align:center}
 #invitebanner.on{display:flex}
 #invitebanner .ib-t{font-size:calc(var(--u)*7.5);color:#cfe9ff;line-height:1.35;text-shadow:1px 1px #000}
 #invitebanner .ib-row{display:flex;gap:calc(var(--u)*2);flex-wrap:wrap;justify-content:center}
@@ -9682,6 +9685,7 @@ function netBecomeHost(token) {
 }
 function netStartClient(token) {
   if (token !== NET.token) return;
+  netClientJoinTimeout(token);        // never let a guest sit on a loader while the game is playable
   const id = netCurrentRoomId();
   let peer;
   try { peer = new Peer(undefined, netPeerOpts()); } catch (e) { netFail('PeerJS could not start'); return; }
@@ -9805,6 +9809,9 @@ function netHostAccept(conn, token) {
     conn.on('error', e => { console.warn('Peer connection error:', e); });
     netStatusShow('');
     if (NET.ready) netSnapshot(conn);
+    // a guest that joined while the host was still generating the world asks for it here; the
+    // shared retry timer catches the case where it asked before there was anything to send.
+    try { setTimeout(() => { try { netSyncUnsytnced(); } catch (e) { } }, 2500); } catch (e) { }
     // a welcome message carries the truth about the world, so the guest can spawn on solid ground
     try { conn.send({ t: 'hello', seed: NET.seed, role: 'host' }); } catch (e) { }
   };
@@ -9840,6 +9847,7 @@ function netAllowBlock(conn) {
   if (conn._bk < 1) return false; conn._bk--; return true;
 }
 function netHostData(conn, d, token) {
+  if (d && d.t === 'synced') { netMarkSynced(conn); return; }
   if (token !== NET.token || NET.role !== 'host' || !d || typeof d !== 'object') return;
   const t = d.t;
   conn._last = performance.now();
@@ -9907,7 +9915,33 @@ function netWorldReady() {
   NET.lastPos = 0;                       // the host also starts streaming its own position
   netStatusShow('');
   NET.conns.forEach(conn => netSnapshot(conn));
+  netSyncLoop();
+  netSyncUnsytnced();
 }
+// A guest asked for the world before the host had built it, or the first snapshot was sent down
+// a link that was not open yet. Either way the guest sits on "Connecting to Seed ..." forever.
+// This retries the snapshot for any connected guest that has not confirmed one, so a join can
+// never depend on the exact order of two events.
+let netSyncTimer = 0;
+function netSyncLoop() {
+  if (netSyncTimer) return;
+  netSyncTimer = setInterval(() => { try { if (!NET.role) { clearInterval(netSyncTimer); netSyncTimer = 0; return; } netSyncUnsytnced(); } catch (e) { } }, 8000);
+}
+function netSyncUnsytnced() {
+  try {
+    if (NET.role !== 'host' || !NET.ready || loading || !W) return;
+    NET.conns.forEach(conn => {
+      try {
+        if (!conn || !conn.open) return;
+        if (conn._synced) return;
+        netSnapshot(conn);
+      } catch (e) { }
+    });
+  } catch (e) { }
+}
+// A guest that received the world marks itself done; the host learns it from this message and
+// stops re-sending.
+function netMarkSynced(conn) { try { if (conn) conn._synced = true; } catch (e) { } }
 // ---------------------------------------------------------------- client side
 function netClientData(d, token) {
   if (!d || token !== NET.token || NET.role !== 'client') return;
@@ -9944,6 +9978,30 @@ function netClientData(d, token) {
   if (t === 'typ') { netTypingRemote(String(d.n || 'Host').slice(0, 16)); return; }
   netApply(d);
 }
+// Tell the host this guest has the world, so it stops re-sending snapshots.
+function netConfirmSynced() {
+  try {
+    if (NET.role !== 'client') return;
+    if (NET.hostConn && NET.hostConn.open) NET.hostConn.send({ t: 'synced' });
+    NET.syncConfirmed = true;
+  } catch (e) { }
+}
+// A guest must never be stuck behind a loader while the game is playable. If the host never
+// answers with a world, the guest keeps playing on its own copy of the seed instead of staring
+// at "Connecting to Seed ..." for ever.
+function netClientJoinTimeout(token) {
+  setTimeout(() => {
+    try {
+      if (token !== NET.token || NET.role !== 'client') return;
+      if (NET.ready && !NET.syncing) return;
+      if (!(NET.hostConn && NET.hostConn.open)) return;         // no link: other paths report that
+      NET.syncing = false; NET.ready = true;
+      loading = false; hideLoad();
+      netStatusShow('No world data - playing your own copy');
+      toast('The host did not send the world.\nPlaying your own copy of Seed ' + NET.seed, 5);
+    } catch (e) { }
+  }, 45000);
+}
 function netFinishSync(d, token) {
   if (token !== NET.token) return;
   const seed = d.seed | 0;
@@ -9955,6 +10013,7 @@ function netFinishSync(d, token) {
     for (let i = 0; i < list.length; i++) { const blk = list[i]; netApplyBlock(blk[0], blk[1], blk[2], blk[3]); }
     NET.syncing = false; NET.ready = true;
     netStatusShow('');
+    netConfirmSynced();
     return;
   }
   // The friend must end up in the HOST's world, not a parallel copy of it. Rebuild only when the
@@ -10422,7 +10481,7 @@ function frame(now) {
     if (ok >= need) {
       loading = false; hideLoad();
       if (typeof netWorldReady === 'function') netWorldReady();
-      if (NET.role === 'client' && NET.syncing) { NET.syncing = false; NET.ready = true; NET.lastPos = 0; netStatusShow(''); }   // the host's world finished building: start sending our position
+      if (NET.role === 'client' && NET.syncing) { NET.syncing = false; NET.ready = true; NET.lastPos = 0; netStatusShow(''); netConfirmSynced(); }   // the host's world finished building: start sending our position
       // never start inside a block (terrain could differ from an old save)
       let g = 0; while (!boxFree(P.x, P.y, P.z, P.h) && g++ < 120) P.y += 1; P.py = P.y;
       if (npc.ready) { let ng = 0; while (!npcCanStand(npc.x, npc.y, npc.z) && ng++ < 20) npc.y += 1; npc.py = npc.y; }
@@ -10533,7 +10592,10 @@ function frame(now) {
     infoT = 0.25;
     const el = $('dbg');
     let s = netHudLine() + '\n';
-    if (NET.role) s += (NET.role === 'host' ? 'Hosting' : 'Joined') + ' · ' + netCountText(netOnlineCount()) + '\n';
+    // The first line already carries "Online: N Players". Repeating it on the next line made a
+    // two-line block that climbed into the three icons on a phone, so the second line now says
+    // only what the first one cannot: whether this device is the host.
+    if (NET.role === 'host') s += 'Hosting' + '\n';
     if (OPT.coords || debugOn) s += 'Position: ' + Math.floor(P.x) + ', ' + Math.floor(P.y) + ', ' + Math.floor(P.z) + '\nBiome: ' + W.BIOME_NAMES[W.biomeAt(Math.floor(P.x), Math.floor(P.z))] + '\n';
     if (debugOn) {
       const L = W.getLight(Math.floor(P.x), Math.floor(P.y + 1), Math.floor(P.z));
