@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-dead-room">
+<meta name="rolicraft-build" content="2026-12-12-instant-world">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -9253,7 +9253,7 @@ const NET = {
   peer: null, hostConn: null, hostId: '', conns: new Map(),
   ready: false, syncing: false, resyncT: 0, retryT: 0, syncEdits: [], lastPos: 0, statusT: 0,
   iceState: '', relayHinted: false,
-  pendingB: [], remoteCount: 1, stT: 0, migrating: false, migTries: 0, hostLast: 0, pingT: 0, reqT: 0, reqN: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null, gotData: false, clientSince: 0, deadClaiming: false, deadClaimAt: 0, reclaimTimer: null
+  pendingB: [], remoteCount: 1, stT: 0, migrating: false, migTries: 0, hostLast: 0, pingT: 0, reqT: 0, reqN: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null, gotData: false, clientSince: 0, deadClaiming: false, deadClaimAt: 0, reclaimTimer: null, worldGuardT: 0
 };
 function netStatus(text, on) {
   const el = $('net-status'); if (!el) return;
@@ -9448,9 +9448,14 @@ function netJoin(mode, seedText, label) {
   NET.joinNonce = 'n' + Math.random().toString(36).slice(2, 9);
   // If this world is already up (a saved world being re-opened), there is no loader to show:
   // rebuilding the overlay over a live world is what left players staring at "Connecting to Seed".
-  if (!(W && !loading && typeof SEED !== 'undefined' && SEED === (seedText | 0))) {
-    setLoad('Connecting to Seed ' + NET.seed + '...', 0.03);
-  }
+  const worldUp = !!(W && !loading && typeof SEED !== 'undefined' && SEED === (seedText | 0));
+  if (!worldUp) setLoad('Connecting to Seed ' + NET.seed + '...', 0.03);
+  // Get the player into the world NOW, in parallel with the room handshake. The terrain does not
+  // depend on the room in any way, so making it wait for PeerJS meant every join stared at
+  // "Connecting to Seed ..." for ten seconds with nothing being built behind it. When the room is
+  // decided, netBecomeHost()/netBecomeClient() find the world already up and just open the room
+  // on top of it.
+  if (!worldUp) { try { netStartWorld(); } catch (e) { } }
 
   netStatus('Room: ' + NET.code + ' · Connecting...', true);
   if (typeof Peer !== 'function') {
@@ -9466,14 +9471,10 @@ function mpGo() {
   const st = (($('mp_seed') || {}).value || '').trim();
   if (!st) { toast('Enter a seed', 2.5); return; }
   enterLandscape();
-  const start = () => joinSeedWorld('survival', seedFromText(st), st);
-  // The no direct path case (two different networks) needs the relay, and the relay needs its
-  // credential. Give it a short moment to land, but never make the player wait on it: after a
-  // second and a half the room is claimed with whatever ICE list we have.
-  let started = false;
-  const go = () => { if (started) return; started = true; start(); };
-  setTimeout(go, 1500);
-  Promise.resolve(iceEnsureMetered()).then(go).catch(go);
+  // The relay only matters for two networks that cannot see each other, and it lands while the
+  // world is already being built. Joining must never wait for it.
+  joinSeedWorld('survival', seedFromText(st), st);
+  Promise.resolve(iceEnsureMetered()).then(() => { NET.lastPos = 0; }).catch(() => { });
 }
 // The public world: what the site opens into when the player taps Play. No seed to type and
 // no invite to send - the room id is fixed, so everybody who opens the game converges on the
@@ -9481,11 +9482,10 @@ function mpGo() {
 // leaves, the existing takeover path promotes the next player.
 function startPublic() {
   enterLandscape();
-  const start = () => netJoin('survival', PUBLIC_SEED, null);
-  let started = false;
-  const go = () => { if (started) return; started = true; start(); };
-  setTimeout(go, 1500);
-  Promise.resolve(iceEnsureMetered()).then(go).catch(go);
+  // Same rule as every other room: the world is built at once and the room catches up. Play used
+  // to sit on "Connecting to Seed ..." for a second and a half before anything was generated.
+  netJoin('survival', PUBLIC_SEED, null);
+  Promise.resolve(iceEnsureMetered()).then(() => { NET.lastPos = 0; }).catch(() => { });
 }
 // Singleplayer: a plain offline world, no room
 // Every world is also a room, addressed by the seed. That is what makes the seed a password:
@@ -9498,8 +9498,12 @@ function startWorldRoom(seed, label) {
   const start = () => joinSeedWorld('survival', seed, label);
   let started = false;
   const go = () => { if (started) return; started = true; start(); };
-  setTimeout(go, 1500);                       // never make Play wait on the relay
-  Promise.resolve(iceEnsureMetered()).then(go).catch(go);
+  // START NOW. This used to wait 1.5 s for a relay credential, and netJoin() did not build the
+  // world until the room answered - so the player looked at "Connecting to Seed ..." for a
+  // second and a half before anything at all happened. The world does not need the relay and it
+  // does not need the room: build it first, let the room catch up when its credential lands.
+  go();
+  Promise.resolve(iceEnsureMetered()).then(() => { NET.lastPos = 0; }).catch(() => { });
 }
 // Kept as the name the older call sites use; a world is a room now.
 function startSolo(seed, label) { startWorldRoom(seed, label); }
@@ -9854,15 +9858,34 @@ function netBecomeClient(conn, token) {
   try { conn.send({ t: 'reqsync' }); } catch (e) { }
   NET.lastPos = 0;                       // send our first position packet right away
 }
+// The world on screen MUST be the room's world. A guest can arrive holding a different seed - an
+// older room, or their own saved world - and the loader can finish while the room is somebody
+// else's world entirely. Without this the player walked around in the wrong terrain while the
+// status said "Joined as guest", and every block placed went into the wrong save.
+function netWorldGuard() {
+  try {
+    if (NET.role !== 'client' || !NET.seed) return false;
+    if (!W || loading) return false;
+    if (SEED === NET.seed) return false;                       // the right world is already up
+    const t = performance.now();
+    if (NET.worldGuardT && t - NET.worldGuardT < 4000) return false;   // do not thrash
+    NET.worldGuardT = t;
+    netStatus('Room: ' + NET.code + ' · Building the room\'s world...', true);
+    newWorld(NET.mode === 'creative' ? 'creative' : 'survival', NET.seed);
+    return true;
+  } catch (e) { return false; }
+}
 function netStartWorld() {
-  // If the world for this seed is already up we must NOT rebuild it: a player entering a
-  // saved world would watch their own builds get regenerated away. Just open the room on
-  // top of the existing world.
-  if (W && !loading && typeof SEED !== 'undefined' && SEED === NET.seed) {
+  // If the world for this seed is already up - or is being built right now - we must NOT start
+  // it again. netJoin() builds the world while the room is still handshaking, so the host and
+  // guest paths arrive here a second time; rebuilding then would regenerate the terrain from
+  // under the player and throw away every block placed during the build.
+  if (W && typeof SEED !== 'undefined' && SEED === NET.seed) {
     MULTI = true;
-    netWorldReady();
-    return;
+    if (!loading) netWorldReady();     // already finished: publish the room on top of it
+    return;                            // still building: the loader calls netWorldReady() itself
   }
+  if (loading) return;                 // a build for another seed is in flight: it will land
   MULTI = true; WS = null;
   newWorld(NET.mode === 'creative' ? 'creative' : 'survival', NET.seed);
 }
@@ -10081,8 +10104,11 @@ function netClientJoinTimeout(token) {
       if (NET.deadClaiming) return;                             // the room was already written off
       if (NET.ready && !NET.syncing) return;
       if (!(NET.hostConn && NET.hostConn.open)) return;         // no link: other paths report that
+      // Only escape over the ROOM'S world. Clearing `loading` while the room's terrain is still
+      // being built is what left the player "in the game" but standing in the old world, with the
+      // loader gone and nothing to say why.
+      if (!W || loading || SEED !== NET.seed) return;
       NET.syncing = false; NET.ready = true;
-      loading = false; hideLoad();
       netStatusShow('No world data - playing your own copy');
       toast('The host did not send the world.\nPlaying your own copy of Seed ' + NET.seed, 5);
     } catch (e) { }
@@ -10444,6 +10470,7 @@ function netChatTick() {
 // called from the 20 Hz game loop: drains block changes and refreshes the status text
 function netTick() {
   if (!NET.role) return;
+  if (NET.role === 'client' && netWorldGuard()) return;      // wrong world on screen: rebuild it
   if (NET.pendingB.length) {
     const list = NET.pendingB; NET.pendingB = [];
     for (let i = 0; i < list.length; i++) {
@@ -10643,6 +10670,9 @@ function frame(now) {
     setLoad('Building terrain...', ok / need);
     if (ok >= need) {
       loading = false; hideLoad();
+      // Never hand the player a world that is not the room's world. Rebuilding here keeps the
+      // loader up instead of dropping them into the terrain they were trying to leave.
+      if (typeof netWorldGuard === 'function' && netWorldGuard()) return;
       if (typeof netWorldReady === 'function') netWorldReady();
       if (NET.role === 'client' && NET.syncing) { NET.syncing = false; NET.ready = true; NET.lastPos = 0; netStatusShow(''); netConfirmSynced(); }   // the host's world finished building: start sending our position
       // never start inside a block (terrain could differ from an old save)
