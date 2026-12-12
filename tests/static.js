@@ -69,7 +69,8 @@ ok('netFail keeps an already-built world',
 
 /* ------------------------------------------------------------------ saved worlds + rooms */
 group('saved worlds can be played with friends');
-ok('My World joins a room', /tap\('w_card'[\s\S]{0,900}?joinSeedWorld\(/.test(html));
+ok('My World restores the local save and resets the room session',
+  /tap\('w_card'[\s\S]{0,900}?netReset\(NET\.token\)[\s\S]{0,300}?store\.get\('bc2_world'\)[\s\S]{0,300}?setState\('play'\)/.test(html));
 ok('netStartWorld keeps an existing world',
   /function netStartWorld\(\)[\s\S]{0,500}?SEED === NET\.seed[\s\S]{0,300}?netWorldReady\(\)/.test(html));
 ok('newWorld restores the matching save',
@@ -139,8 +140,8 @@ group('the options screen stays as designed');
   ok('no Force Update button in Options', !/id="o_upd"/.test(screen));
   ok('no build label under the buttons', !/id="o_build"/.test(screen));
   const ids = [...screen.matchAll(/id="([^"]+)"/g)].map(m => m[1]);
-  ok('Options keeps only the real settings and New World / Done',
-    ['opts', 'o_new', 'o_done'].every(i => ids.includes(i)), ids.join(','));
+  ok('Options keeps the real settings and Done',
+    ['opts', 'o_done'].every(i => ids.includes(i)) && !ids.includes('o_new'), ids.join(','));
   ok('no Import / Export Save rows in Options',
     !/t_import|t_export/.test(screen));
   const optdef = html.slice(html.indexOf('const OPTDEF'), html.indexOf('const isFS ='));
@@ -176,15 +177,16 @@ group('textures and screen orientation');
   ok('one orientation button lives on the HUD',
     /class="tb" id="rotb"/.test(html) && /\$\('rotb'\)\.addEventListener/.test(html)
     && /function rotateScreen\(\)/.test(html));
-  // A phone HUD had five icons in the top row. Two is the point: the game itself, and the way
-  // out. Camera mode and emotes moved into the pause menu, where they are read as words.
+  // The refreshed HUD exposes rotate, camera, chat and pause as direct controls.
   const top = html.slice(html.indexOf('id="topbtn"'), html.indexOf('</div></div>', html.indexOf('id="topbtn"')));
   const tbIds = [...top.matchAll(/class="tb" id="(\w+)"/g)].map(m => m[1]);
-  ok('HUD top row is rotate + chat + pause', tbIds.join(',') === 'rotb,chb,pz', tbIds.join(','));
-  ok('camera and emotes are in the pause menu',
-    /id="p_cam"/.test(html) && /id="p_emo"/.test(html) && /function renderPauseMenu\(\)/.test(html));
-  ok('the removed HUD icons leave no dead handlers',
-    !/\$\('cm'\)|\$\('emo'\)/.test(html));
+  ok('HUD top row is rotate + camera + chat + pause',
+    tbIds.join(',') === 'rotb,cm,chb,pz', tbIds.join(','));
+  ok('camera and emotes have active controls',
+    /\$\('cm'\)\.addEventListener\('pointerdown'[\s\S]{0,180}?cycleCam\(\)/.test(html)
+    && /c === 'KeyY'[\s\S]{0,100}?netEmoteOpen\(\)/.test(html));
+  ok('pause menu exposes options, save and quit',
+    ['p_opt', 'p_save', 'p_title'].every(id => new RegExp('id="' + id + '"').test(html)));
 }
 
 /* ------------------------------------------------------------------ player avatars */

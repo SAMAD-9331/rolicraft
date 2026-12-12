@@ -14,7 +14,7 @@ This notice does not cover third-party works or dependencies. Fresh Animations-d
 
 ## Multiplayer: same seed = same world
 
-1. Tap **Create New World** and enter a seed (a word or a number). Leave it empty for a random one.
+1. Tap **Multiplayer** from the title screen and enter a seed (a word or a number).
 2. The seed is cleaned up and turned into a room id: seed `4242` → room `rolicraft-seed-4242`.
 3. The **first** player with that seed becomes the host automatically.
 4. Anyone else entering the same seed joins the host's world automatically — same terrain, same
@@ -41,15 +41,14 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
 - The readable part (`?seed=Dragon`) is the seed text, so the link still means something to a human.
 - The hash (`#seed=...`) is the already-resolved number, so the numeric seed always wins even if the
   hashing ever changes.
-- Manual joining also works: **Create New World → Join with Invite Link**, paste the link (or just
-  type `Dragon`), and you join the same room.
+- Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
 ### Room chat & emotes
 
 - **Chat button** in the top HUD (or `T` on a keyboard) opens the room chat box. Type a message and
   hit Enter / Send — every player in the room sees it in the chat log at the bottom-left and as a
   speech bubble above the sender's character.
-- **Emote button** in the top HUD (or `Y`) opens the emote wheel: 12 emotes (wave, laugh, love, nice,
+- Press `Y` to open the emote wheel: 12 emotes (wave, laugh, love, nice,
   wow, sad, fire, party, sleep, deal, dance, angry). The emote pops above your avatar for everyone.
 - The "typing..." hint shows when another player is composing a message.
 - Chat is relayed by the host, so with 3+ players everyone sees every message.
@@ -60,12 +59,13 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
 - **Rotate / fullscreen button** in the top HUD: first tap goes fullscreen in landscape, the next
   tap flips to portrait, the third drops back out. It sits on the HUD rather than in Options because
   it is something you reach for while playing, not a setting.
+- **Camera button** in the top HUD cycles first- and third-person view.
 - Double-tap the game title / leave button — leave the room.
 
 ### Options screen
 
 Options is five rows and nothing else: render distance, FOV, sensitivity, sound, and the shader
-preset, plus New World and Done. Auto jump, split controls, view bobbing, wind, fancy leaves,
+preset, plus Done. Auto jump, split controls, view bobbing, wind, fancy leaves,
 weather, day/night cycle and coordinates used to be another eight grey buttons; they are now fixed
 at the values almost everyone left them on (all on, except coordinates), pinned in code so a stored
 save cannot flip them back. Render scale is fixed at 200% (the renderer still lowers it on its own
@@ -74,9 +74,8 @@ atlas always ships built in, so no world ever loads with half-replaced textures.
 
 ### The in-game HUD
 
-The top row is three icons: rotate/fullscreen, chat, and the game menu. Camera mode and emotes used
-to sit there too; they are now worded rows in the game menu (`Camera: First Person` /
-`Camera: Third Person` and `Emotes`), which is where you are already looking when you want them.
+The top row has four icons: rotate/fullscreen, camera, chat, and the game menu. Emotes are opened
+with `Y` on a keyboard.
 
 ### Resilience
 
@@ -104,9 +103,8 @@ alone or with friends:
 - A room that fails to connect no longer rebuilds the world under you - your blocks stay exactly
   where they were.
 
-**A saved world is a multiplayer world too.** Tap **My World** and it enters the room for that
-world's seed the same way *Create New World* does, so you can invite friends to a world you have
-been building for days. The local save loads first, so your builds are there immediately.
+**My World** reopens your locally saved world. To play multiplayer, use the title screen's
+**Multiplayer** option and enter a shared seed.
 
 > Older versions silently forced every world to *survival* and refused to save anything while in a
 > room. Both are fixed.
