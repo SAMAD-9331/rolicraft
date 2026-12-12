@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-instant-world">
+<meta name="rolicraft-build" content="2026-12-12-socket-probe">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -9253,7 +9253,7 @@ const NET = {
   peer: null, hostConn: null, hostId: '', conns: new Map(),
   ready: false, syncing: false, resyncT: 0, retryT: 0, syncEdits: [], lastPos: 0, statusT: 0,
   iceState: '', relayHinted: false,
-  pendingB: [], remoteCount: 1, stT: 0, migrating: false, migTries: 0, hostLast: 0, pingT: 0, reqT: 0, reqN: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null, gotData: false, clientSince: 0, deadClaiming: false, deadClaimAt: 0, reclaimTimer: null, worldGuardT: 0
+  pendingB: [], remoteCount: 1, stT: 0, migrating: false, migTries: 0, hostLast: 0, pingT: 0, reqT: 0, reqN: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null, gotData: false, clientSince: 0, deadClaiming: false, deadClaimAt: 0, reclaimTimer: null, worldGuardT: 0, iceT: 0, joinT: 0
 };
 function netStatus(text, on) {
   const el = $('net-status'); if (!el) return;
@@ -9431,6 +9431,9 @@ function netReset(token) {
   NET.role = ''; NET.seed = 0; NET.joinNonce = ''; NET.code = ''; NET.hostConn = null; NET.hostId = '';
   NET.conns.clear(); NET.token++; NET.ready = false; NET.syncing = false; NET.resyncT = 0; NET.retryT = 0; NET.remoteCount = 1;
   NET.syncEdits = []; NET.pendingB = []; NET.hostTries = 0; NET.clientTries = 0; NET.iceState = ''; NET.relayHinted = false; NET.migrating = false; NET.migTries = 0; NET.reqN = 0; NET.gotData = false; NET.clientSince = 0; NET.deadClaiming = false; NET.deadClaimAt = 0;
+  // timers armed for the room we are leaving must not fire into the next one
+  if (NET.iceT) { clearTimeout(NET.iceT); NET.iceT = 0; }
+  if (NET.joinT) { clearTimeout(NET.joinT); NET.joinT = 0; }
   if (NET.hostRetryTimer) { clearTimeout(NET.hostRetryTimer); NET.hostRetryTimer = null; }
   if (NET.reclaimTimer) { clearTimeout(NET.reclaimTimer); NET.reclaimTimer = null; }
   WS = null; MULTI = false; online = 1;
@@ -9647,7 +9650,23 @@ function inviteJoin(parsed) {
   toast('Joining Seed ' + (parsed.text || parsed.seed) + '...', 2.5);
   return true;
 }
-function netProbeSocket(p) { try { return (p && p.socket) ? p.socket : ((p && p._socket) ? p._socket : null); } catch (e) { return null; } }
+// PeerJS keeps its own Socket wrapper on peer.socket and the real WebSocket one level down on
+// peer.socket._socket. The wrapper has NO readyState, so the old guard
+//
+//     const s = netProbeSocket(peer); if (s.readyState !== 1) { drop the peer }
+//
+// was `undefined !== 1` - always true - and destroyed a perfectly healthy signalling socket nine
+// seconds into every slow start. The host then fell back to a random-suffix id, which no guest
+// ever dials, and the player was left on "Connecting" for ever. Return the WebSocket itself.
+function netProbeSocket(p) {
+  try {
+    const s = (p && p.socket) ? p.socket : ((p && p._socket) ? p._socket : null);
+    if (!s) return null;
+    if (typeof s.readyState === 'number') return s;              // already the WebSocket
+    const ws = s._socket || (s.socket && s.socket._socket);
+    return (ws && typeof ws.readyState === 'number') ? ws : null; // never invent a state
+  } catch (e) { return null; }
+}
 // The room id for the current NET.seed: the fixed public room for the public world, a
 // seed-derived id otherwise. One place, so the host, the guest and the takeover path can
 // never disagree about which room they are in.
@@ -9692,8 +9711,10 @@ function netTryHost(token) {
   // PeerJS cloud trouble? after 9 s of silence try the raw signalling socket ourselves
   setTimeout(() => {
     if (token !== NET.token || decided) return;
-    const s = netProbeSocket(peer); if (!s) return;                    // id already claimed -> socket is open
-    if (typeof WebSocket === 'function' && s.readyState !== 1) { try { netDropPeer(); } catch (e) { } netTryHostSocketToken(token); }
+    const s = netProbeSocket(peer); if (!s) return;                    // no signalling socket: not our call
+    // Only a socket that is positively CLOSING/CLOSED is a problem. An unknown state is not
+    // evidence of anything, and acting on it is what broke slow starts.
+    if (s.readyState === 2 || s.readyState === 3) { try { netDropPeer(); } catch (e) { } netTryHostSocketToken(token); }
   }, 9000);
 }
 function netTryHostSocketToken(token) {
@@ -9754,7 +9775,10 @@ function netTryHostAgain(token) {
 function netBecomeHost(token) {
   if (token !== NET.token) return;
   NET.role = 'host'; NET.migrating = false;
-  NET.hostId = netCurrentRoomId();
+  // Record the id this peer ACTUALLY claimed. netTryHostSocketToken() claims a random-suffix id,
+  // and recording the canonical room id instead made NET.hostId a lie: the invite link, netSelfId
+  // and every "who is the host" answer pointed at an id nobody was listening on.
+  NET.hostId = (NET.peer && NET.peer.id) || netCurrentRoomId();
   NET.peer.on('disconnected', () => { try { NET.peer.reconnect(); } catch (e) { } });
   netStartWorld();
   netStatusShow('');
@@ -9789,10 +9813,28 @@ function netStartClient(token) {
     // "multiplayer is broken" and "your network needs a relay".
     try {
       const pc = conn.peerConnection;
+      // give ICE NET_ICE_MS to reach connected/completed; 'checking' that never resolves is a
+      // dead path (usually both players behind carrier NAT with no relay)
+      NET.iceT = setTimeout(() => {
+        try {
+          if (token !== NET.token || NET.role) return;
+          const st = (pc && pc.iceConnectionState) || NET.iceState;
+          if (st === 'connected' || st === 'completed') return;
+          if (!(NET.hostConn && NET.hostConn.open)) return;
+          if (NET.gotData) return;                       // already talking: not a dead path
+          netRelayHint();
+          try { conn.close(); } catch (e) { }
+          netRetryClient(token, peer, conn, tm, 'No network path to the host');
+        } catch (e) { }
+      }, 20000);
       if (pc && pc.addEventListener) pc.addEventListener('iceconnectionstatechange', () => {
         const st = pc.iceConnectionState;
         NET.iceState = st;
-        if (st === 'failed') netRelayHint();
+        if (st === 'failed' || st === 'closed') netRelayHint();
+        // A path that cannot be opened has to END the attempt. Leaving the connection half-open
+        // is what made a far-away friend wait for ever: ICE sits in 'checking', no event fires,
+        // netRetryClient and netHostGone never run, and the status never moves again.
+        if (st === 'failed' && !NET.role) { try { conn.close(); } catch (e) { } netRetryClient(token, peer, conn, tm, 'No network path to the host'); }
       });
     } catch (e) { }
     conn.on('data', d => netClientData(d, token));
@@ -10098,7 +10140,7 @@ function netConfirmSynced() {
 // answers with a world, the guest keeps playing on its own copy of the seed instead of staring
 // at "Connecting to Seed ..." for ever.
 function netClientJoinTimeout(token) {
-  setTimeout(() => {
+  NET.joinT = setTimeout(() => {
     try {
       if (token !== NET.token || NET.role !== 'client') return;
       if (NET.deadClaiming) return;                             // the room was already written off
@@ -10178,7 +10220,8 @@ function netReclaimRoom(token) {
     let peer;
     try { peer = new Peer(id, netPeerOpts()); } catch (e) { NET.reclaimTimer = setTimeout(attempt, backoff); return; }
     NET.peer = peer;
-    const tm = setTimeout(() => { try { peer.destroy(); } catch (e) { } }, 12000);
+    // defensive: never let the "this attempt failed" timer destroy a peer that already won
+    const tm = setTimeout(() => { if (token === NET.token && NET.role) return; try { peer.destroy(); } catch (e) { } }, 12000);
     peer.on('open', () => {
       clearTimeout(tm);
       if (token !== NET.token) { try { peer.destroy(); } catch (e) { } return; }

@@ -162,6 +162,33 @@ ok('joining says it is receiving the world, not just "Building terrain"',
 // The terrain does not depend on the room, yet netJoin() used to show "Connecting to Seed ..."
 // and build nothing until PeerJS answered. A join is now a world build plus a room handshake
 // running at the same time, and the screen can never show a world that is not the room's.
+/* ---------------------------------------------------- the signalling socket probe */
+// PeerJS keeps a Socket wrapper on peer.socket and the real WebSocket on peer.socket._socket.
+// The wrapper has NO readyState, so `netProbeSocket(peer).readyState !== 1` was `undefined !== 1`
+// - always true. Nine seconds into every slow start the game destroyed a perfectly healthy
+// signalling socket and fell back to a random-suffix id that no guest ever dials. That is
+// "stuck on Connecting".
+group('the socket probe looks at the real WebSocket');
+ok('netProbeSocket unwraps the PeerJS socket wrapper',
+  /function netProbeSocket\(p\) \{[\s\S]{0,700}?s\._socket \|\| \(s\.socket && s\.socket\._socket\)/.test(html) &&
+  /never invent a state/.test(html));
+ok('an unknown socket state never triggers the fallback',
+  /if \(s\.readyState === 2 \|\| s\.readyState === 3\)/.test(html) &&
+  !/s\.readyState !== 1\) \{ try \{ netDropPeer/.test(html));
+ok('the host records the id it actually claimed',
+  /NET\.hostId = \(NET\.peer && NET\.peer\.id\) \|\| netCurrentRoomId\(\);/.test(html));
+
+group('a network path that cannot open ends the attempt');
+ok('a failed ICE path closes the link and retries',
+  /if \(st === 'failed' && !NET\.role\)/.test(html) && /netRetryClient\(token, peer, conn, tm, 'No network path to the host'\)/.test(html));
+ok('ICE checking has a deadline of its own',
+  /NET\.iceT = setTimeout\(/.test(html) && /if \(NET\.gotData\) return;/.test(html));
+ok('room timers are cancelled when the room changes',
+  /if \(NET\.iceT\) \{ clearTimeout\(NET\.iceT\); NET\.iceT = 0; \}/.test(html) &&
+  /if \(NET\.joinT\) \{ clearTimeout\(NET\.joinT\); NET\.joinT = 0; \}/.test(html));
+ok('a winning reclaim peer is never destroyed by its own timeout',
+  /if \(token === NET\.token && NET\.role\) return; try \{ peer\.destroy\(\); \} catch \(e\) \{ \} \}, 12000\)/.test(html));
+
 group('joining builds the world at once and can never show the wrong one');
 ok('the world is built while the room handshakes',
   /if \(!worldUp\) \{ try \{ netStartWorld\(\); \} catch \(e\) \{ \} \}/.test(html));
