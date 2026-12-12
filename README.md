@@ -43,6 +43,41 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### Joining builds the world before the room answers
+
+The terrain does not depend on the room in any way, but `netJoin()` used to show
+`Connecting to Seed ...` and build **nothing** until PeerJS answered. Every join therefore waited
+on a signalling round-trip before a single chunk existed — and `startWorldRoom`, `mpGo` and
+`startPublic` all added another 1.5 s wait for a relay credential the world does not need.
+
+- the world is built immediately, in parallel with the room handshake
+- no path waits on the relay any more; the credential lands while terrain is already building
+- `netStartWorld()` is idempotent: a world that is already up **or already building** is never
+  started twice, so blocks placed during the build are never regenerated away
+
+Verified: a guest tapping Join is `role=client` after **1.2–2.4 s** (it used to be 10 s+) and
+playable at 6–9 s with the host's world.
+
+### The on-screen world is always the room's world
+
+A guest can arrive holding a different seed — an older room, or their own saved world. The loader
+could finish while the room was somebody else's world entirely: the player walked around in the
+wrong terrain while every block placed went into the wrong save. The old join escape made it worse
+by clearing `loading` over the old world, so the screen went away and nothing said why.
+
+- `netWorldGuard()` compares the live world's seed with the room's and rebuilds if they differ
+- it runs every tick and again right before an unfinished load is handed to the player
+- the 45 s join escape now refuses to fire over a foreign world
+
+Verified: host in seed 77, guest standing in its own seed 55, guest joins 77 —
+
+```
+t=1.8 s   role=client  world=77  "Joined as guest · Building host world..."
+t=3.8 s   role=client  world=77  "Online: 2 Players"
+```
+
+Before: the guest kept walking around seed 55 with the status saying "Joined as guest".
+
 ### A room whose host never answers stops being called "connecting"
 
 A room's id is its seed, and the id can outlive the host: a closed tab keeps its PeerJS claim until

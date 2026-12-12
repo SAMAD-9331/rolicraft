@@ -158,6 +158,24 @@ ok('joining says it is receiving the world, not just "Building terrain"',
 // PeerJS drops it, and a phone asleep behind the relay answers nothing. The guest's data
 // channel then OPENS and stays silent for ever. Only waiting NET_DEAD_MS (20 s) and then
 // re-joining the same dead host is what players reported as "stuck on Connecting".
+/* ------------------------------------------- the world must never wait for the room */
+// The terrain does not depend on the room, yet netJoin() used to show "Connecting to Seed ..."
+// and build nothing until PeerJS answered. A join is now a world build plus a room handshake
+// running at the same time, and the screen can never show a world that is not the room's.
+group('joining builds the world at once and can never show the wrong one');
+ok('the world is built while the room handshakes',
+  /if \(!worldUp\) \{ try \{ netStartWorld\(\); \} catch \(e\) \{ \} \}/.test(html));
+ok('starting a room does not wait for a relay credential',
+  /joinSeedWorld\('survival', seedFromText\(st\), st\);/.test(html) && !/setTimeout\(go, 1500\)/.test(html));
+ok('the on-screen world is forced to be the room world',
+  /function netWorldGuard\(\)/.test(html) && /if \(SEED === NET\.seed\) return false;/.test(html) && /newWorld\(NET\.mode === 'creative' \? 'creative' : 'survival', NET\.seed\)/.test(html));
+ok('the guard runs every tick and before a load is handed over',
+  /if \(NET\.role === 'client' && netWorldGuard\(\)\) return;/.test(html) && /netWorldGuard\(\)\) return;\n      if \(typeof netWorldReady/.test(html));
+ok('the join escape refuses to clear the loader over a foreign world',
+  /if \(!W \|\| loading \|\| SEED !== NET\.seed\) return;/.test(html));
+ok('a world already building is never started twice',
+  /if \(loading\) return;                 \/\/ a build for another seed is in flight/.test(html));
+
 group('a room whose host never answers is not called "connecting" for ever');
 ok('silence is measured from the moment the link opened',
   /NET\.clientSince = performance\.now\(\)/.test(html) && /NET\.gotData = false/.test(html));
