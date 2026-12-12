@@ -43,6 +43,32 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### Many worlds, each with a name
+
+Every world used to live in **one** storage slot (`bc2_world`), so creating a new world quietly
+replaced the last one, taking its builds with it.
+
+Two separate faults were behind that feeling:
+
+- `newWorld()` called `validSave(saved)` — a function that **did not exist** anywhere in the
+  file. The call threw, the surrounding `try/catch` swallowed it, and **no save was ever
+  restored**. The world regenerated from the seed every time, so the player's builds were gone
+  and it looked like the save had been overwritten.
+- even once a save did load, there was only one slot, so the second world claimed the first
+  one's storage.
+
+Now:
+
+- `validSave()` exists and rejects a half-written save instead of crashing the generator
+- every world has its **own slot** keyed by seed (`bc2_world_<seed>`), listed in `bc2_worlds`
+- a world **keeps the name you typed** when you created it (`Dragon`, `Tiger`, …). A numeric or
+  random seed gets a readable label (`World m123456`)
+- the old single slot is **migrated** into the new index on first run, so nothing is lost
+- `Create New World` no longer warns "Replace saved world? Tap again" — it is not true any more
+
+Verified end to end with a persistent browser profile: build in `Dragon`, create `Tiger`,
+restart the browser, reopen `Dragon` — the seed and **all its builds** come back.
+
 ### Open the site, be in the same world
 
 Tapping **Play** (My World) joins one fixed public room, so no seed has to be typed, no invite

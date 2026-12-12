@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-public-switch">
+<meta name="rolicraft-build" content="2026-12-12-worlds">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -6877,8 +6877,10 @@ function netAwaySave(reason) {
     const data = worldSnapshot();       // no MULTI check any more, so this works in a room
     if (!data) return false;
     data.seed = SEED | 0;
-    const ok = store.set('bc2_world', data);
-    if (ok) { hasSave = true; saveDirty = false; }
+    data.name = worldNameOf(SEED);
+    CUR_WORLD_KEY = worldSlot(SEED);
+    const ok = store.set(CUR_WORLD_KEY, data);   // this world's slot, not the only slot
+    if (ok) { worldRemember(SEED, data.name); hasSave = true; saveDirty = false; }
     return ok;
   } catch (e) { return false; }
 }
@@ -6889,7 +6891,12 @@ function netAutoSaveTick() {
   try {
     if (NET.role === 'host' && W && !loading && !NET.syncing && played) {
       const data = worldSnapshot();
-      if (data) { data.seed = SEED | 0; if (store.set('bc2_world', data)) { hasSave = true; saveDirty = false; } }
+      if (data) {
+        data.seed = SEED | 0;
+        data.name = worldNameOf(SEED);
+        CUR_WORLD_KEY = worldSlot(SEED);
+        if (store.set(CUR_WORLD_KEY, data)) { worldRemember(SEED, data.name); hasSave = true; saveDirty = false; }
+      }
     }
   } catch (e) { }
   netAutoTimer = setTimeout(netAutoSaveTick, 6000);
@@ -6904,15 +6911,98 @@ function worldSnapshot() {
  return {v:2,seed:SEED,mode,p:[+P.x.toFixed(3),+P.y.toFixed(3),+P.z.toFixed(3),+P.yaw.toFixed(3),+P.pitch.toFixed(3)],spawn:P.spawn,
   st:[P.hp,P.food,P.sat,P.xp,P.lvl,P.air],hot:hot.map(s=>[s.id,s.n,s.d||0]),inv:inv.map(s=>[s.id,s.n,s.d||0]),cg:cgrid.map(s=>[s.id,s.n,s.d||0]),sel,cam:camMode,time:+dayTime.toFixed(4),fly:P.flying,ed,eq:[equip.helmet.id,equip.helmet.d||0,equip.chest.id,equip.chest.d||0,equip.legs.id,equip.legs.d||0,equip.boots.id,equip.boots.d||0,equip.shield.id,equip.shield.d||0],ch:[...chests.values()].map(c=>[c.x,c.y,c.z].concat(c.slots.flatMap(s=>[s.id,s.n,s.d||0]))),fur:[...furnaces.values()].map(f=>[f.x,f.y,f.z,f.in.id,f.in.n,f.fu.id,f.fu.n,f.out.id,f.out.n,f.burn,f.burnTot,f.cook])};
 }
+// A save written by an older build must still open, and a half-written one (storage full,
+// tab killed mid-save) must be rejected instead of crashing the world generator.
+function validSave(sv) {
+  try {
+    if (!sv || typeof sv !== 'object') return false;
+    if (sv.v !== 2) return false;
+    if (!Number.isInteger(sv.seed)) return false;
+    if (!Array.isArray(sv.p) || sv.p.length < 5) return false;
+    if (sv.p.some(n => typeof n !== 'number' || !isFinite(n))) return false;
+    if (sv.ed != null && (typeof sv.ed !== 'object' || Array.isArray(sv.ed))) return false;
+    return true;
+  } catch (e) { return false; }
+}
+
+// ---------------------------------------------------------------- many worlds, not one slot
+// Every world used to live in a single slot ('bc2_world'), so creating a new one silently
+// replaced the last. Worlds are now kept per seed, each with the name the player typed, so
+// coming back to a seed brings back that world and its builds.
+const WORLDS_KEY = 'bc2_worlds';        // { "<seed>": { name, seed, saved } }
+const WORLD_PREFIX = 'bc2_world_';      // the snapshot itself, per seed
+let CUR_WORLD_KEY = null;               // which snapshot slot the live world belongs to
+function worldSlot(seed) { return WORLD_PREFIX + (seed | 0); }
+function worldIndex() {
+  try { const v = store.get(WORLDS_KEY); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
+}
+function worldSaveIndex(idx) { try { return store.set(WORLDS_KEY, idx); } catch (e) { return false; } }
+// One-time migration: the single old slot becomes the first entry of the new index, so a
+// world the player already had is not lost when this build first runs.
+function worldMigrate() {
+  let old = null;
+  try { old = store.get('bc2_world'); } catch (e) { }
+  if (!old || !validSave(old)) return;
+  const idx = worldIndex();
+  const seed = old.seed | 0, k = String(seed);
+  if (!idx[k]) {
+    idx[k] = { name: old.name || worldDefaultName(seed), seed, saved: Date.now() };
+    try { store.set(worldSlot(seed), old); } catch (e) { }
+    worldSaveIndex(idx);
+  }
+}
+// A world needs a name from the moment it is created. The seed text the player typed is the
+// obvious one; a random or numeric seed gets a readable label instead of a bare number.
+function worldDefaultName(seed) {
+  const n = seed | 0;
+  if (n === PUBLIC_SEED) return 'Public World';
+  return 'World ' + (n < 0 ? 'm' + Math.abs(n) : n);
+}
+// Remember the world's name on its snapshot too, so a world opened from a seed screen still
+// knows what it is called.
+function worldRemember(seed, name) {
+  const n = seed | 0, k = String(n), idx = worldIndex();
+  const cur = idx[k] || {};
+  idx[k] = { name: name || cur.name || worldDefaultName(n), seed: n, saved: Date.now() };
+  worldSaveIndex(idx);
+  return idx[k];
+}
+function worldNameOf(seed) {
+  const e = worldIndex()[String(seed | 0)];
+  return (e && e.name) || worldDefaultName(seed);
+}
+function worldList() {
+  const idx = worldIndex();
+  return Object.keys(idx).map(k => idx[k]).filter(e => e && Number.isInteger(e.seed))
+    .sort((a, b) => (b.saved || 0) - (a.saved || 0));
+}
+// Loading a world by seed: the snapshot for THIS seed, never another world's.
+function worldLoad(seed) {
+  try {
+    const sv = store.get(worldSlot(seed));
+    if (validSave(sv) && (sv.seed | 0) === (seed | 0)) return sv;
+  } catch (e) { }
+  return null;
+}
+// The world currently being played, whatever slot it came from.
+function worldSaveSnapshot() {
+  try {
+    const data = worldSnapshot();
+    if (!data) return false;
+    data.seed = SEED | 0;
+    data.name = worldNameOf(SEED);
+    CUR_WORLD_KEY = worldSlot(SEED);
+    const ok = store.set(CUR_WORLD_KEY, data);
+    if (ok) { worldRemember(SEED, data.name); hasSave = true; saveDirty = false; }
+    return ok;
+  } catch (e) { return false; }
+}
 function saveGame() {
  // In a room the host owns the canonical world; guests must not overwrite their own save
  // with a half-synced copy, and the host's save is written by netAutoSave().
  if(netSessionActive())return false;
  if(!W || loading || (!hasSave && !played))return false;
- const data=worldSnapshot();if(!data)return false;
- const ok=store.set('bc2_world',data);
- if(ok){hasSave=true;saveDirty=false;}
- return ok;
+ return worldSaveSnapshot();   // per-seed slot + the world's name
 }
 function seedFromText(text){
  // one canonical form for every player: trim, squash inner whitespace, fold case.
@@ -6924,7 +7014,7 @@ function seedFromText(text){
 }
 
 let confirmNew = '';
-function newWorld(m, selectedSeed) {
+function newWorld(m, selectedSeed, label) {
   mode = m;
   setLoad('Building terrain...', 0);
   $('title').classList.remove('on'); $('wm').classList.remove('on'); $('mpm').classList.remove('on'); state = 'load'; running = false;
@@ -6939,10 +7029,15 @@ function newWorld(m, selectedSeed) {
     let _sv = null;
     try {
       if (!(NET.role === 'client' && !NET.ready)) {
-        const saved = store.get('bc2_world');
-        if (saved && saved.v === 2 && (saved.seed | 0) === (_seed | 0) && validSave(saved)) _sv = saved;
+        // Load the snapshot that belongs to THIS seed. Reading the one global slot is what
+        // made a new world look like it had replaced the old one.
+        const saved = worldLoad(_seed | 0);
+        if (saved) _sv = saved;
       }
     } catch (e) { }
+    // The world's name travels with its seed: a typed seed names the world, and a world
+    // reopened from the list keeps the name it was given.
+    worldRemember(_seed | 0, (label != null && String(label).length) ? String(label).slice(0, 40) : worldNameOf(_seed | 0));
     initWorld(_seed | 0, _sv);
     setMode(m);
     afterLoad = () => { setState('play'); netAutoSaveStart(); if (!netSessionActive()) saveGame(); };
@@ -7258,7 +7353,11 @@ function bindInput() {
       if (e.code === 'Escape') { activeEl.blur(); if (activeEl.id === 'chatinput') netChatClose2(); if (state === 'npcm') closeNpcMenu(); if (state === 'wcs') setState('wm'); if (state === 'mpm') setState('title'); }
       else if (e.code === 'Enter' && activeEl.id === 'nm_input') { e.preventDefault(); sendNpcChat(); }
       else if (e.code === 'Enter' && activeEl.id === 'mp_seed') { e.preventDefault(); activeEl.blur(); mpGo(); }
-      else if (e.code === 'Enter' && activeEl.id === 'seed_input') { e.preventDefault(); activeEl.blur(); startSolo(seedFromText(activeEl.value)); }
+      else if (e.code === 'Enter' && activeEl.id === 'seed_input') {
+        e.preventDefault(); activeEl.blur();
+        const txt = (activeEl.value || '').trim();
+        startSolo(seedFromText(txt), txt || null);
+      }
       return;
     }
     const c = e.code;
@@ -7477,9 +7576,16 @@ function bindInput() {
   });
   tap('w_back', () => setState('title'));
   tap('w_card', playFromMenu);
-  tap('w_new', () => { if (hasSave && !wConf) { wConf = true; $('w_new').textContent = 'Replace saved world? Tap again'; return; } wConf = false; $('wcs_go').textContent = hasSave ? 'Replace saved world' : 'Create New World'; $('seed_input').value = ''; setState('wcs'); });
+  // Creating a world no longer destroys the last one: every seed keeps its own world and its
+  // own name, so there is nothing to warn about and no "tap again" to trip over.
+  tap('w_new', () => { wConf = false; $('w_new').textContent = 'Create New World'; $('wcs_go').textContent = 'Create New World'; $('seed_input').value = ''; setState('wcs'); });
   tap('wcs_back', () => setState('wm'));
-  tap('wcs_go', () => { startSolo(seedFromText($('seed_input').value)); });
+  tap('wcs_go', () => {
+    // The typed seed names the world, and each seed gets its own save slot, so creating a
+    // new world no longer replaces the last one.
+    const txt = ($('seed_input').value || '').trim();
+    startSolo(seedFromText(txt), txt || null);
+  });
   tap('t_opt', () => openOpts('title'));
   tap('t_skin', () => openSkinViewer());
   document.addEventListener('visibilitychange', () => {
@@ -9105,7 +9211,9 @@ function publicLabel() {
 }
 // The one place that decides what Play does, so the button and the card can never diverge.
 function playFromMenu() {
-  const sv = store.get('bc2_world');
+  // The world the player was last in is the most recently saved one in the index.
+  const recent = worldList()[0];
+  const sv = recent ? worldLoad(recent.seed) : null;
   const savedSeed = (sv && Number.isInteger(sv.seed)) ? sv.seed : null;
   // A private world the player built earlier: open it as itself, or it looks wiped.
   if (savedSeed != null && savedSeed !== PUBLIC_SEED) {
@@ -9235,7 +9343,7 @@ function startPublic() {
 function startSolo(seed, label) {
   try { netReset(NET.token); } catch (e) { }
   enterLandscape();
-  newWorld('survival', seed);
+  newWorld('survival', seed, label);
 }
 
 // ---------------------------------------------------------------- invite links
@@ -12344,8 +12452,11 @@ function boot(aimg, simg, seed0) {
   const creatureSun = new THREE.DirectionalLight(0xffffff, 0.7); creatureSun.position.set(2, 6, 3); scene.add(creatureSun);
   cam = new THREE.PerspectiveCamera(OPT.fov, 1, 0.08, 600); cam.rotation.order = 'YXZ';
   refreshAtlas(); makeSprites(); buildNova(); dirtBackground();
-  const sv = MULTI ? null : store.get('bc2_world');
-  hasSave = !!(sv && sv.v === 2 && sv.p);
+  worldMigrate();                       // the old single slot becomes the first listed world
+  const wl = worldList(), recent = wl.length ? wl[0] : null;
+  const sv = (MULTI || !recent) ? null : worldLoad(recent.seed);
+  hasSave = !!sv;
+  CUR_WORLD_KEY = sv ? worldSlot(sv.seed) : null;
   initWorld(hasSave ? sv.seed : seed0, hasSave ? sv : null);
   RD = OPT.rd; buildOffsets(); cam.far = Math.max(420, fogFar + 60); cam.updateProjectionMatrix();
   makeSky(); makeWeather(); makeParticles(); makeOverlays(); makeHand(); myRig = makeRig(); makePet(); petReset(); makeNpc(simg); npcReset();
@@ -12401,7 +12512,12 @@ window.start = start;
   } catch (e) { }
   const h = location.hash || '';
   const sm = h.match(/seed=(-?\d+)/);
-  if (h.indexOf('tp=') >= 0) { try { store.del('bc2_world'); } catch (e) { } }
+  if (h.indexOf('tp=') >= 0) {
+    try {
+      store.del('bc2_world'); store.del(WORLDS_KEY);
+      worldList().forEach(e => { try { store.del(worldSlot(e.seed)); } catch (x) { } });
+    } catch (e) { }
+  }
   if (inviteSeed != null) {
     start(inviteSeed, []);
     const go = () => {
