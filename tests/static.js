@@ -145,6 +145,20 @@ ok('joining says it is receiving the world, not just "Building terrain"',
 /* ---------------------------------------------------------------- saved worlds are online too */
 // A saved world used to reopen with netReset() and no room, so the HUD said "not in a room" and
 // a friend typing the seed found nobody - while the invite banner promised the opposite.
+/* ---------------------------------------------------------------- the banner must be dismissible */
+// #hud is pointer-events:none so the world stays playable through it. Every control inside has to
+// opt back in, and the invite banner's buttons never did: the Close button could not be pressed
+// at all, so the banner stayed over the game for the whole session.
+group('the invite banner can be dismissed and leaves on its own');
+ok('the banner buttons accept taps',
+  /#invitebanner \.chatbtn\{[^}]*pointer-events:auto/.test(html)
+  && /#invitebanner\{pointer-events:auto\}/.test(html));
+ok('the banner hides itself when somebody joins or play stops',
+  /function inviteAutoHide\(\)/.test(html) && /netOnlineCount\(\) > 1 \|\| state !== 'play'/.test(html));
+ok('a Close handler exists for it',
+  /\$\('ib_close'\)\.addEventListener\('pointerdown'/.test(html)
+  && /function inviteHide\(\)/.test(html));
+
 group('a saved world is online unless Public is off');
 ok('a saved world opens as a room',
   /function playFromMenu\(\)[\s\S]{0,1600}?savedSeed !== PUBLIC_SEED[\s\S]{0,900}?startWorldRoom\(savedSeed/.test(html));

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-saved-online">
+<meta name="rolicraft-build" content="2026-12-12-banner-fix">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -385,7 +385,11 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 #invitebanner.on{display:flex}
 #invitebanner .ib-t{font-size:calc(var(--u)*7.5);color:#cfe9ff;line-height:1.35;text-shadow:1px 1px #000}
 #invitebanner .ib-row{display:flex;gap:calc(var(--u)*2);flex-wrap:wrap;justify-content:center}
-#invitebanner .chatbtn{font-size:calc(var(--u)*7.5);padding:calc(var(--u)*2) calc(var(--u)*4)}
+#invitebanner .chatbtn{font-size:calc(var(--u)*7.5);padding:calc(var(--u)*2) calc(var(--u)*4);pointer-events:auto;cursor:pointer;touch-action:manipulation}
+/* #hud is pointer-events:none so the game can be played through it. Every control inside has to
+   opt back in, and this banner's buttons never did - the banner appeared and its Close button
+   could not be pressed at all, so it stayed on screen until the room ended. */
+#invitebanner{pointer-events:auto}
 #hud.off #invitebanner{display:none!important}
 #hud.off #chatbox,#hud.off #chatform,#hud.off #emotewheel{display:none!important}
 #hud.screenov #chatbox,#hud.screenov #chatform{display:none!important}
@@ -9576,6 +9580,23 @@ function inviteBanner() {
   if (!b || !t) return;
   t.textContent = 'Invite friends to Seed ' + netSeedText() + '\nThey open your link and land in this same world.';
   b.classList.add('on');
+  // The invitation is only useful for a moment: once somebody joins, or the player starts
+  // building, it must get out of the way by itself. Relying on the Close button alone is what
+  // made it feel permanent - and that button could not even be pressed.
+  inviteAutoHide();
+}
+let inviteHideT = 0;
+function inviteAutoHide() {
+  clearTimeout(inviteHideT);
+  const tick = () => {
+    let gone = false;
+    try { gone = !NET.role || netOnlineCount() > 1 || state !== 'play'; } catch (e) { gone = true; }
+    if (gone) { inviteHide(); return; }
+    inviteHideT = setTimeout(tick, 1500);
+  };
+  inviteHideT = setTimeout(tick, 1500);
+  // and never sit there longer than one minute whatever happens
+  setTimeout(() => { try { if (state === 'play' && netOnlineCount() === 1) inviteHide(); } catch (e) { } }, 60000);
 }
 function inviteHide() { const b = $('invitebanner'); if (b) b.classList.remove('on'); }
 // called from the seed screen and from the invite row on the world screen
