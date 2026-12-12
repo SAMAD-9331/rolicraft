@@ -162,10 +162,15 @@ const ok = (name, cond, detail) => {
     const d = window.__dbg;
     d.NET.role = 'host'; d.NET.code = 'room1';
     const r = d.netAwaySave('leave');
-    const raw = JSON.parse(localStorage.getItem('bc2_world') || 'null');
-    return { r, edits: raw ? Object.keys(raw.ed || {}).length : 0, seed: raw && raw.seed };
+    // saves are per world now: this world's slot is named after its own seed
+    const raw = JSON.parse(localStorage.getItem('bc2_world_' + d.SEED) || 'null');
+    const idx = JSON.parse(localStorage.getItem('bc2_worlds') || '{}');
+    return { r, edits: raw ? Object.keys(raw.ed || {}).length : 0, seed: raw && raw.seed,
+             name: raw && raw.name, listed: !!idx[String(d.SEED)] };
   });
-  ok('a room host saves its builds', saved.r === true && saved.edits > 0, JSON.stringify(saved));
+  ok('a room host saves its builds into its own world slot',
+    saved.r === true && saved.edits > 0 && saved.seed === -1323778541 && saved.listed, JSON.stringify(saved));
+  ok('the saved world keeps its name', saved.name === 'Dragon', String(saved.name));
 
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
   await sleep(12000);

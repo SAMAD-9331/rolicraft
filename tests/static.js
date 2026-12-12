@@ -54,10 +54,11 @@ ok('worldSnapshot no longer bails on MULTI',
   !/function worldSnapshot\(\)\s*\{[^}]*?if\(MULTI/.test(html));
 ok('saveGame routes through the room-aware guard',
   /if\(netSessionActive\(\)\)return false;/.test(html));
-ok('netAwaySave exists and writes the save',
-  /function netAwaySave\([\s\S]{0,900}?store\.set\('bc2_world'/.test(html));
-ok('host autosave runs on a timer',
-  /function netAutoSaveTick\([\s\S]{0,600}?store\.set\('bc2_world'/.test(html));
+// Saves are per world now: each seed owns a slot, so writing one world can never wipe another.
+ok('netAwaySave writes to this world\'s own slot',
+  /function netAwaySave\([\s\S]{0,1200}?CUR_WORLD_KEY = worldSlot\(SEED\)[\s\S]{0,300}?store\.set\(CUR_WORLD_KEY/.test(html));
+ok('host autosave runs on a timer and writes this world\'s slot',
+  /function netAutoSaveTick\([\s\S]{0,900}?CUR_WORLD_KEY = worldSlot\(SEED\)[\s\S]{0,300}?store\.set\(CUR_WORLD_KEY/.test(html));
 ok('leaving a room saves first',
   /netAwaySave\('leave'\);\s*netLeave\(\)/.test(html));
 ok('pagehide saves a room world',
@@ -81,7 +82,7 @@ ok('Play is decided in exactly one place',
   /function playFromMenu\(\)/.test(html)
   && /tap\('w_card', playFromMenu\)/.test(html));
 ok('My World opens the public room, but never swallows a private save',
-  /function playFromMenu\(\)[\s\S]{0,1600}?store\.get\('bc2_world'\)[\s\S]{0,700}?savedSeed !== PUBLIC_SEED[\s\S]{0,700}?netReset\(NET\.token\)[\s\S]{0,400}?setState\('play'\)[\s\S]{0,400}?publicOn\(\)[\s\S]{0,200}?startPublic\(\)/.test(html));
+  /function playFromMenu\(\)[\s\S]{0,1400}?worldList\(\)\[0\][\s\S]{0,700}?savedSeed !== PUBLIC_SEED[\s\S]{0,700}?netReset\(NET\.token\)[\s\S]{0,400}?setState\('play'\)[\s\S]{0,400}?publicOn\(\)[\s\S]{0,200}?startPublic\(\)/.test(html));
 ok('a private save still opens exactly as before',
   /savedSeed !== PUBLIC_SEED[\s\S]{0,600}?setState\('play'\)/.test(html));
 // Public ON/OFF: the switch a player uses to meet others, or to be left alone in the same
@@ -97,7 +98,28 @@ ok('the label is refreshed whenever the Play screen opens',
 ok('netStartWorld keeps an existing world',
   /function netStartWorld\(\)[\s\S]{0,500}?SEED === NET\.seed[\s\S]{0,300}?netWorldReady\(\)/.test(html));
 ok('newWorld restores the matching save',
-  /function newWorld\([\s\S]{0,1400}?initWorld\(_seed \| 0, _sv\)/.test(html));
+  /function newWorld\([\s\S]{0,1600}?worldLoad\(_seed \| 0\)[\s\S]{0,600}?initWorld\(_seed \| 0, _sv\)/.test(html));
+
+/* ---------------------------------------------------------------- many worlds, not one slot */
+group('a new world does not replace the last one');
+ok('the missing validSave() that ate every restore now exists',
+  /function validSave\(sv\)/.test(html) && /!Number\.isInteger\(sv\.seed\)/.test(html));
+ok('each world gets its own storage slot keyed by seed',
+  /WORLD_PREFIX = 'bc2_world_'/.test(html) && /function worldSlot\(seed\)/.test(html));
+ok('the world index keeps every world, newest first',
+  /WORLDS_KEY = 'bc2_worlds'/.test(html) && /function worldList\(\)/.test(html)
+  && /\.sort\(\(a, b\) => \(b\.saved \|\| 0\) - \(a\.saved \|\| 0\)\)/.test(html));
+ok('a world carries the name the player gave it',
+  /function worldRemember\(seed, name\)/.test(html) && /data\.name = worldNameOf\(SEED\)/.test(html));
+ok('an old single-slot save is migrated, not lost',
+  /function worldMigrate\(\)/.test(html) && /store\.get\('bc2_world'\)/.test(html)
+  && /worldMigrate\(\);/.test(html));
+ok('a world is loaded only from its own seed slot',
+  /function worldLoad\(seed\)[\s\)\{][\s\S]{0,400}?\(sv\.seed \| 0\) === \(seed \| 0\)/.test(html));
+ok('creating a world no longer claims to replace the old one',
+  !/Replace saved world\? Tap again/.test(html));
+ok('the seed screen passes the typed seed as the world name',
+  /startSolo\(seedFromText\(txt\), txt \|\| null\)/.test(html));
 ok('setMode honours creative',
   /function setMode\(m\) \{[\s\S]{0,300}?m === 'creative'/.test(html) &&
   !/function setMode\(m\) \{\s*m = 'survival'/.test(html));
