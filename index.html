@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-seed-password">
+<meta name="rolicraft-build" content="2026-12-12-no-stuck-loader">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -2735,8 +2735,31 @@ function setLoad(msg, f) {
   $('ld').style.display = 'flex';
   if (msg != null) $('lt').textContent = msg;
   if (f != null) $('lb').firstChild.style.width = (clamp(f, 0, 1) * 100).toFixed(1) + '%';
+  loadWatchdog();                       // a world that never finishes must not trap the player
 }
-function hideLoad() { $('ld').style.display = 'none'; }
+function hideLoad() { $('ld').style.display = 'none'; clearTimeout(loadWatchT); }
+// Joining a well-built world downloads its whole edit history, so "Building terrain..." can sit
+// there far longer than a phone player will wait - and if the sync stalls, the overlay used to
+// NEVER go away. After a while the text says what is really happening and offers the way out
+// that already exists on the phone: touch the screen.
+let loadWatchT = 0, loadTick = 0;
+function loadWatchdog() {
+  clearTimeout(loadWatchT);
+  loadWatchT = setTimeout(() => {
+    if (!loading) return;
+    loadTick++;
+    const lt = $('lt');
+    if (lt) {
+      if (NET.role === 'client') lt.textContent = 'Joining ' + (NET.code || 'the room') + ' · receiving the world (' + loadTick + ')';
+      else if (loadTick > 1) lt.textContent = 'Still building terrain... (' + loadTick + ')';
+    }
+    if (loadTick >= 2) {
+      const el = $('ld');
+      if (el) { el.style.pointerEvents = 'auto'; el.title = 'Tap to keep waiting'; }
+    }
+    loadWatchdog();
+  }, 9000);
+}
 function fail(m) {
   m = String(m && m.message || m);
   if (!booted) { setLoad('Error: ' + m); return; }
@@ -5816,6 +5839,9 @@ const ghost = () => performance.now() - stateT < 45;
 function setState(s) {
   const prev = state; state = s; stateT = performance.now();
   document.body.dataset.state = s === 'play' ? 'playing' : (s === 'pause' ? 'paused' : (s === 'dead' ? 'gameover' : s));
+  // Leaving the load state must always take the loader with it. A loader left on screen while
+  // the world is playable is exactly the "stuck on Connecting to Seed" report.
+  if (s !== 'load') { try { if (!loading) hideLoad(); } catch (e) { } }
   for (const k in SCR) $(SCR[k]).classList.toggle('on', k === s);
   $('hud').classList.toggle('off', s === 'title' || s === 'wm' || s === 'mpm' || s === 'load' || s === 'opts' || s === 'shm');
   $('hud').classList.toggle('screenov', s === 'inv' || s === 'che' || s === 'fur' || s === 'npcm');
@@ -6858,6 +6884,16 @@ function initWorld(seed, sv) {
   try { const hm = (location.hash || '').match(/tp=(-?\d+),(-?\d+)/); if (hm) { const tx2 = +hm[1], tz2 = +hm[2], sy2 = W.heightAt(tx2, tz2) + 2; teleport(tx2 + 0.5, sy2, tz2 + 0.5); P.spawn = [tx2 + 0.5, sy2, tz2 + 0.5]; P.yaw = 0.6; anim.body = P.yaw; } } catch (e) { }
   petReset(); if (typeof npcReset === 'function') npcReset();
   buildOffsets(); lastPC = null; loading = true; saveDirty = false; uiDirty = 1;
+  // A world rebuild must SHOW its progress. Setting loading without showing the overlay left
+  // whatever text was on it - usually "Connecting to Seed ..." from the join - frozen on top of
+  // a game that was already built and playable. State it plainly, and let the watchdog run.
+  try {
+    if (state === 'load' || !$('ld') || $('ld').style.display !== 'none') {
+      setLoad(NET.role === 'client' ? 'Joining ' + (NET.code || 'the room') + ' · building the host world...' : 'Building terrain...', 0);
+    } else {
+      setLoad('Building terrain...', 0);
+    }
+  } catch (e) { }
 }
 // Are we actually in a live room right now? NET.role survives a failed host attempt, so
 // ask about a real connection instead.
@@ -9361,7 +9397,11 @@ function netJoin(mode, seedText, label) {
   NET.mode = mode || 'survival';
   NET.code = (NET.seed | 0) === PUBLIC_SEED ? 'Public' : (netRoomCode(NET.seed) || 'random');
   NET.joinNonce = 'n' + Math.random().toString(36).slice(2, 9);
-  setLoad('Connecting to Seed ' + NET.seed + '...', 0.03);
+  // If this world is already up (a saved world being re-opened), there is no loader to show:
+  // rebuilding the overlay over a live world is what left players staring at "Connecting to Seed".
+  if (!(W && !loading && typeof SEED !== 'undefined' && SEED === (seedText | 0))) {
+    setLoad('Connecting to Seed ' + NET.seed + '...', 0.03);
+  }
 
   netStatus('Room: ' + NET.code + ' · Connecting...', true);
   if (typeof Peer !== 'function') {
@@ -9917,9 +9957,12 @@ function netFinishSync(d, token) {
     netStatusShow('');
     return;
   }
+  // The friend must end up in the HOST's world, not a parallel copy of it. Rebuild only when the
+  // world is not already up for this seed; otherwise the edits above already became the world.
   EDITS0 = list;
   netStatus('Room: ' + NET.code + ' · Seed ' + NET.seed + ' · Joined as guest · Building host world...', true);
   NET.syncing = true;
+  setLoad('Joining ' + (NET.code || 'the room') + ' · building the host world...', 0.9);
   newWorld(NET.mode === 'creative' ? 'creative' : 'survival', seed);
 }
 // The host left or went silent. Nobody is stranded: every guest already holds the full world, so they race to
