@@ -43,6 +43,27 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### The loading screen never outlives the load
+
+Joining a well-built world could freeze a player on `Connecting to Seed ...` while the game was
+already built and playable behind the overlay.
+
+Two causes, both fixed:
+
+- the overlay was shown when a join started, and the only thing that removed it was one branch
+  of the chunk builder (`ok >= need`). `initWorld()` set `loading = true` **without touching the
+  overlay**, so whatever text was there — usually `Connecting to Seed ...` — stayed on top of a
+  live world.
+- joining a big world downloads its whole edit history first, so the honest message is not
+  "Building terrain" but "receiving the world".
+
+Now: leaving the load state always drops the loader, `initWorld()` states its own progress, and a
+watchdog changes the text after 9 s to `Joining <room> · receiving the world` so a slow sync is
+visibly alive rather than frozen.
+
+Verified with 300 placed blocks in the host world: the guest's loader cleared in **4.7 s**, the
+room was kept (`role client`, `Online: 2 Players`) and **all 300 blocks arrived**.
+
 ### The seed is the room password
 
 Create a world as `Dragon` and a friend who types `Dragon` on the **Multiplayer** screen joins

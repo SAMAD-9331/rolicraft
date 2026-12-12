@@ -93,6 +93,23 @@ ok('the worker tells open windows to reload',
 const buildStamp = (html.match(/content="(\d{4}-\d{2}-\d{2}-[a-z0-9-]+)"/) || [])[1];
 ok('the page carries a build stamp', !!buildStamp, String(buildStamp));
 
+/* ---------------------------------------------------------------- the loader must never outlive the load */
+// Joining a well-built world froze players on "Connecting to Seed ..." while the game was
+// already built and playable behind it. The overlay was shown when a join started and only ever
+// removed by one branch of the chunk builder; initWorld() set loading = true without touching
+// the overlay, so the old text stayed on top of a live world.
+group('the loading screen cannot outlive the load');
+ok('leaving the load state always drops the loader',
+  /if \(s !== 'load'\) \{ try \{ if \(!loading\) hideLoad\(\); \} catch \(e\) \{ \} \}/.test(html));
+ok('a world rebuild states its own progress instead of inheriting stale text',
+  /function initWorld[\s\S]{0,6000}?buildOffsets\(\); lastPC = null; loading = true[\s\S]{0,900}?setLoad\(/.test(html));
+ok('the loader explains itself and offers a way out',
+  /function loadWatchdog\(\)/.test(html) && /receiving the world/.test(html));
+ok('hiding the loader cancels the watchdog',
+  /function hideLoad\(\) \{ \$\('ld'\)\.style\.display = 'none'; clearTimeout\(loadWatchT\); \}/.test(html));
+ok('joining says it is receiving the world, not just "Building terrain"',
+  /Joining ' \+ \(NET\.code \|\| 'the room'\) \+ ' · receiving the world/.test(html));
+
 /* ---------------------------------------------------------------- the seed is the room password */
 // A world created from "Create New World" was a SOLO world: no room, so a friend who typed the
 // same seed found nothing. Every world is a room now, addressed by its seed, which is what makes
