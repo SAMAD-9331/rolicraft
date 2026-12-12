@@ -12,7 +12,7 @@
  * CACHE must be bumped on every deploy. A service worker whose bytes never change is
  * never re-installed, and the phone keeps the first copy it ever downloaded.
  */
-const CACHE = 'rolicraft-v3';     // bump on every deploy: an unchanged sw.js is never re-installed
+const CACHE = 'rolicraft-v4';     // bump on every deploy: an unchanged sw.js is never re-installed
 const ASSETS = [
   './',
   './index.html',
