@@ -43,6 +43,44 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### The signalling socket probe looks at the right object
+
+PeerJS keeps a `Socket` wrapper on `peer.socket` and the real WebSocket on `peer.socket._socket`.
+The wrapper has **no `readyState`**, so the old slow-start probe
+
+```js
+const s = netProbeSocket(peer);
+if (s.readyState !== 1) { netDropPeer(); netTryHostSocketToken(token); }
+```
+
+was testing `undefined !== 1` — **always true**. Nine seconds into every start slower than nine
+seconds it destroyed a perfectly healthy signalling socket and fell back to a random-suffix id
+(`rolicraft-seed-n9-x7k2`) that no guest ever dials. On PeerJS Cloud, where the handshake is
+routinely slower than 9 s, that is a host nobody can reach: *stuck on Connecting*.
+
+- `netProbeSocket()` returns the actual WebSocket, or `null` when the state is unknown — never an
+  invented one
+- only a socket that is positively `CLOSING`/`CLOSED` triggers the fallback
+- `netBecomeHost()` records `NET.peer.id` (the id it actually claimed) instead of the canonical
+  room id, so the invite link, `netSelfId()` and the host identity stop disagreeing
+
+Measured on a live PeerJS peer, 60 ms after creation (`old` = old probe, `new` = fixed probe):
+
+```
+old_socketReadyState: undefined     old_wouldDestroy: true    <- healthy socket destroyed
+new_readyState:       1             new_wouldDestroy: false
+```
+
+### A network path that cannot open now ends the attempt
+
+ICE stuck in `checking` only printed a toast. The connection was never closed, so `netRetryClient()`
+and `netHostGone()` never ran and a far-away friend waited for ever.
+
+- a `failed` ICE state closes the link and runs the ordinary retry path
+- `checking` has a 20 s deadline of its own, skipped when data is already flowing
+- the ICE and join timers are cancelled whenever the room changes, and a reclaim peer that has
+  already won is never destroyed by its own timeout
+
 ### Joining builds the world before the room answers
 
 The terrain does not depend on the room in any way, but `netJoin()` used to show
