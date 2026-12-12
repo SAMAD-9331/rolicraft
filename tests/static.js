@@ -149,6 +149,18 @@ ok('joining says it is receiving the world, not just "Building terrain"',
 // #hud is pointer-events:none so the world stays playable through it. Every control inside has to
 // opt back in, and the invite banner's buttons never did: the Close button could not be pressed
 // at all, so the banner stayed over the game for the whole session.
+/* ---------------------------------------------------------------- the player count must be right */
+// A guest's count arrives in the host's periodic 'st' message. It was stored but the HUD only
+// rebuilt on its own quarter-second tick, so a fresh guest showed a stale "1 Player" and looked
+// like the join half-failed.
+group('the player count is right the moment it changes');
+ok('a guest applies the host count immediately',
+  /function netApplyCount\(n\)/.test(html) && /NET\.remoteCount = v;[\s\S]{0,200}?refreshHudNow\(\)/.test(html));
+ok('the HUD can be rebuilt on demand',
+  /function refreshHudNow\(\)/.test(html) && /netHudLine\(\)/.test(html));
+ok("the host's st message goes through that path",
+  /if \(t === 'st'\) \{ netApplyCount\(d\.n\)/.test(html));
+
 group('the invite banner can be dismissed and leaves on its own');
 ok('the banner buttons accept taps',
   /#invitebanner \.chatbtn\{[^}]*pointer-events:auto/.test(html)
