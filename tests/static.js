@@ -72,6 +72,39 @@ ok('guest retries when a host is still claiming the room',
   /peer-unavailable'\) netRetryClient/.test(html));
 
 /* ------------------------------------------------------------------ saved worlds + rooms */
+/* ---------------------------------------------------------------- the phone must get the new build */
+// A service worker whose bytes never change is never re-installed: the phone keeps the first
+// copy it ever downloaded. That is exactly how six deploys of multiplayer fixes reached nobody.
+group('a new deploy actually reaches the phone');
+const swjs = (() => { try { return fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); } catch (e) { return ''; } })();
+const cacheVer = (swjs.match(/CACHE\s*=\s*'rolicraft-v(\d+)'/) || [])[1];
+ok('sw.js declares a cache version', !!cacheVer, String(cacheVer));
+ok('the cache version is recent, not the v7 that trapped phones',
+  cacheVer != null && Number(cacheVer) >= 8, 'v' + cacheVer);
+// The real fix: the deploy rewrites CACHE with the commit sha, so every push is a new worker
+// even when somebody forgets to bump the number by hand.
+const wf = (() => { try { return fs.readFileSync(path.join(ROOT, '.github/workflows/pages.yml'), 'utf8'); } catch (e) { return ''; } })();
+ok('every deploy stamps a fresh worker, so a phone cannot stay on an old build',
+  /SHORT_SHA=\$?\(?echo "\$GITHUB_SHA" \| cut -c1-12\)?/.test(wf)
+  && /sed -i[^\n]*const CACHE = 'rolicraft-\$SHORT_SHA'/.test(wf), wf ? 'workflow found' : 'no workflow');
+ok('sw.js is network-first for the document', /fetch\(req\)[\s\S]{0,400}?catch\(\(\) => caches\.match/.test(swjs));
+ok('the worker tells open windows to reload',
+  /postMessage\(\{ rolicraft: 'updated'/.test(swjs));
+const buildStamp = (html.match(/content="(\d{4}-\d{2}-\d{2}-[a-z0-9-]+)"/) || [])[1];
+ok('the page carries a build stamp', !!buildStamp, String(buildStamp));
+
+/* ---------------------------------------------------------------- the network is visible */
+group('the HUD says whether we are online');
+ok('the HUD has one online/offline sentence',
+  /function netOnlineState\(\)/.test(html) && /function netHudLine\(\)/.test(html));
+ok('it is drawn in the HUD text row, not a new widget',
+  /let s = netHudLine\(\) \+ '\\n'/.test(html));
+ok('a live room link counts as online, not just navigator.onLine',
+  /linkOpen[\s\S]{0,120}navigator\.onLine|navigator\.onLine[\s\S]{0,300}?linkOpen/.test(html)
+  || /const online = navOn \|\| linkOpen/.test(html));
+ok('offline has its own honest label',
+  /label = 'Offline'/.test(html));
+
 group('saved worlds can be played with friends');
 // My World used to always open a roomless world; now it opens the public room, EXCEPT when
 // the save on this device belongs to a private seed. That exception exists so a player who
