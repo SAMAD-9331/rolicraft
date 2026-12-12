@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-count-fix">
+<meta name="rolicraft-build" content="2026-12-12-dead-room">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -9237,12 +9237,23 @@ function netPeerOpts() {
 }
 const NET_MAX_PLAYERS = 8;           // host + 7 guests: the host relays everything, so the room size is capped
 const NET_DEAD_MS = 20000;           // a link that stays silent this long is dead (sleeping phone, lost wifi)
+// A guest opens its data channel to the room's id even when NOBODY real is behind it: the id may
+// belong to a browser that was closed and whose claim has not expired yet, or to a phone that is
+// asleep behind the relay. The channel then "opens" and stays silent for ever. The old code only
+// noticed after NET_DEAD_MS (20 s) of silence, and then looped: client -> "Host left" -> client ->
+// ... which a player reads as "stuck on Connecting".
+//
+// So count silence from the moment the link opened, not from the last packet. Any real host
+// answers a join immediately (hello, then the snapshot, then a ping every 3 s), so a link that has
+// never carried a single byte after NET_FIRST_BYTE_MS is a dead claim, and the guest takes the
+// room itself instead of staring at it.
+const NET_FIRST_BYTE_MS = 9000;
 const NET = {
   token: 0, role: '', seed: 0, mode: 'survival', joinNonce: '', code: '',
   peer: null, hostConn: null, hostId: '', conns: new Map(),
   ready: false, syncing: false, resyncT: 0, retryT: 0, syncEdits: [], lastPos: 0, statusT: 0,
   iceState: '', relayHinted: false,
-  pendingB: [], remoteCount: 1, stT: 0, migrating: false, migTries: 0, hostLast: 0, pingT: 0, reqT: 0, reqN: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null
+  pendingB: [], remoteCount: 1, stT: 0, migrating: false, migTries: 0, hostLast: 0, pingT: 0, reqT: 0, reqN: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null, gotData: false, clientSince: 0, deadClaiming: false, deadClaimAt: 0, reclaimTimer: null
 };
 function netStatus(text, on) {
   const el = $('net-status'); if (!el) return;
@@ -9419,8 +9430,9 @@ function netReset(token) {
   netDropPeer();
   NET.role = ''; NET.seed = 0; NET.joinNonce = ''; NET.code = ''; NET.hostConn = null; NET.hostId = '';
   NET.conns.clear(); NET.token++; NET.ready = false; NET.syncing = false; NET.resyncT = 0; NET.retryT = 0; NET.remoteCount = 1;
-  NET.syncEdits = []; NET.pendingB = []; NET.hostTries = 0; NET.clientTries = 0; NET.iceState = ''; NET.relayHinted = false; NET.migrating = false; NET.migTries = 0; NET.reqN = 0;
+  NET.syncEdits = []; NET.pendingB = []; NET.hostTries = 0; NET.clientTries = 0; NET.iceState = ''; NET.relayHinted = false; NET.migrating = false; NET.migTries = 0; NET.reqN = 0; NET.gotData = false; NET.clientSince = 0; NET.deadClaiming = false; NET.deadClaimAt = 0;
   if (NET.hostRetryTimer) { clearTimeout(NET.hostRetryTimer); NET.hostRetryTimer = null; }
+  if (NET.reclaimTimer) { clearTimeout(NET.reclaimTimer); NET.reclaimTimer = null; }
   WS = null; MULTI = false; online = 1;
   netClearRemotes();
   netStatus(null);
@@ -9763,6 +9775,8 @@ function netStartClient(token) {
     conn.on('open', () => {
       clearTimeout(tm);
       if (token !== NET.token) { try { conn.close(); } catch (e) { } return; }
+      NET.gotData = false;                     // nothing has come down this link yet
+      NET.clientSince = performance.now();     // silence is measured from here, not from a packet
       netBecomeClient(conn, token);
     });
     // Watch the actual transport. An unreachable relay - which is what a retired static
@@ -10016,6 +10030,7 @@ function netMarkSynced(conn) { try { if (conn) conn._synced = true; } catch (e) 
 function netClientData(d, token) {
   if (!d || token !== NET.token || NET.role !== 'client') return;
   NET.hostLast = performance.now();
+  if (!NET.gotData) { NET.gotData = true; netStatusShow(''); }   // a real room: stop calling it silent
   const t = d.t;
   if (t === 'pong') return;
   if (t === 'full') { netFail('Room is full (' + NET_MAX_PLAYERS + ' players)'); return; }
@@ -10063,6 +10078,7 @@ function netClientJoinTimeout(token) {
   setTimeout(() => {
     try {
       if (token !== NET.token || NET.role !== 'client') return;
+      if (NET.deadClaiming) return;                             // the room was already written off
       if (NET.ready && !NET.syncing) return;
       if (!(NET.hostConn && NET.hostConn.open)) return;         // no link: other paths report that
       NET.syncing = false; NET.ready = true;
@@ -10096,6 +10112,77 @@ function netFinishSync(d, token) {
 }
 // The host left or went silent. Nobody is stranded: every guest already holds the full world, so they race to
 // claim the room id. The winner becomes the new host, everybody else reconnects to it as a guest.
+// The room's id is claimed, the link opened, and no byte has ever arrived. Nobody is hosting:
+// take the room. Claiming the id while the old claim still stands fails with 'unavailable-id',
+// in which case netFallbackHost keeps retrying with a backed-off timer - the claim expires
+// within a minute on PeerJS Cloud, and the first player to win it hosts this seed.
+function netDeadClaim(t) {
+  if (NET.deadClaiming) return;
+  NET.deadClaiming = true;
+  NET.deadClaimAt = t;
+  const token = NET.token;
+  // STOP WAITING - but do not throw the world away either. The player is already standing in a
+  // perfectly good copy of Seed N (the same generator, the same saved edits). Drop the silent
+  // link, keep playing, and spend the next few minutes trying to become the room's host in the
+  // background. A guest that joins later finds a working room; until then this player builds.
+  try { if (NET.hostConn) NET.hostConn.close(); } catch (e) { }
+  NET.hostConn = null; NET.role = ''; NET.ready = false; NET.syncing = false;
+  NET.hostLast = 0;
+  netClearRemotes();
+  try { netDropPeer(); } catch (e) { }
+  WS = null; MULTI = true;
+  if (!(W && !loading && typeof SEED !== 'undefined' && SEED === NET.seed)) netStartWorld();
+  netStatus('Room: ' + NET.code + ' · Seed ' + NET.seed + ' · Nobody is answering - playing your copy', true);
+  try { toast('Nobody is answering in Seed ' + NET.seed + '.\nYou can keep building - the room is still being claimed in the background.', 6); } catch (e) { }
+  netReclaimRoom(token);
+}
+// Try to claim the room id for as long as the player stays in this world. The stale claim
+// expires on its own (PeerJS drops an abandoned id after roughly a minute), and the first
+// attempt after that wins. Until it does, the player is NOT blocked by any overlay: the world
+// on screen is playable and the only sign is a line of status text.
+function netReclaimRoom(token) {
+  if (token !== NET.token) return;
+  if (NET.reclaimTimer) return;
+  let backoff = 4000;
+  const attempt = () => {
+    NET.reclaimTimer = 0;
+    if (token !== NET.token || NET.role) return;             // left, or somebody already hosts for us
+    if (NET.peer && NET.peer.open) return;                   // a claim is already standing
+    const id = netCurrentRoomId();
+    let peer;
+    try { peer = new Peer(id, netPeerOpts()); } catch (e) { NET.reclaimTimer = setTimeout(attempt, backoff); return; }
+    NET.peer = peer;
+    const tm = setTimeout(() => { try { peer.destroy(); } catch (e) { } }, 12000);
+    peer.on('open', () => {
+      clearTimeout(tm);
+      if (token !== NET.token) { try { peer.destroy(); } catch (e) { } return; }
+      // the room is ours now. Whatever the player built while waiting is already the world, so
+      // netStartWorld() opens the room ON TOP of it (it never regenerates a live world) and
+      // publishes NET.ready, which is what arms the snapshot for every guest that joins.
+      NET.role = 'host'; NET.migrating = false; NET.hostId = id;
+      NET.ready = false; NET.lastPos = 0;
+      netStartWorld();
+      netStatusShow('');
+      try { toast('Seed ' + NET.seed + ' is a room again - friends can join now.', 4); } catch (e) { }
+    });
+    peer.on('connection', conn => { if (token === NET.token && NET.role === 'host') netHostAccept(conn, token); });
+    peer.on('error', e => {
+      clearTimeout(tm);
+      if (token !== NET.token) return;
+      if (NET.role) return;                                  // we won it on an earlier attempt
+      try { peer.destroy(); } catch (x) { }
+      if (NET.peer === peer) NET.peer = null;
+      const ty = e && e.type;
+      if (ty === 'unavailable-id') {                          // still held by the old claim: wait it out
+        backoff = Math.min(Math.round(backoff * 1.6), 30000);
+        NET.reclaimTimer = setTimeout(attempt, backoff);
+      } else {
+        NET.reclaimTimer = setTimeout(attempt, backoff);       // signalling noise: same idea
+      }
+    });
+  };
+  NET.reclaimTimer = setTimeout(attempt, 1500 + Math.random() * 2000);
+}
 function netHostGone() {
   if (NET.migrating || !NET.role) return;
   NET.migrating = true; NET.migTries = 0;
@@ -10375,6 +10462,12 @@ function netTick() {
   if (NET.role === 'client' && NET.hostConn && NET.hostConn.open) {
     if (t - NET.pingT > 3000) { NET.pingT = t; try { NET.hostConn.send({ t: 'ping' }); } catch (e) { } }
     if (!NET.hostLast) NET.hostLast = t;
+    // Nothing has EVER come down this link. That is not a slow host, that is a claim nobody is
+    // behind. But give the ordinary retry path its chance first (a host that is still generating
+    // the world answers a little late): the takeover only runs once retrying has been exhausted.
+    if (!NET.gotData && NET.clientSince && t - NET.clientSince > NET_FIRST_BYTE_MS && NET.clientTries >= 4) {
+      netDeadClaim(t); return;
+    }
     if (t - NET.hostLast > NET_DEAD_MS) { NET.hostLast = 0; try { NET.hostConn.close(); } catch (e) { } netHostGone(); return; }   // host went silent
     // the world snapshot never arrived: ask again a few times
     if (!NET.ready && !NET.syncing && !loading && t - NET.reqT > 8000) { NET.reqT = t; if (++NET.reqN <= 5) { try { NET.hostConn.send({ t: 'reqsync' }); } catch (e) { } } else netFail('Host did not send the world'); }
