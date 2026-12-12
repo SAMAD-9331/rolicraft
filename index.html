@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-worlds">
+<meta name="rolicraft-build" content="2026-12-12-net-hud">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -9170,6 +9170,27 @@ function netStatus(text, on) {
 }
 function netOnlineCount() { return NET.role === 'client' ? Math.max(1, NET.remoteCount || 1) : NET.conns.size + 1; }
 function netCountText(n) { n = n || 1; return 'Online: ' + n + ' Player' + (n === 1 ? '' : 's'); }
+// The HUD needs one plain sentence: are we on the network or not? navigator.onLine alone is
+// optimistic (it says true on a captive portal), so a live room link counts too, and a room
+// link that is open means online even when the browser is unsure.
+function netOnlineState() {
+  let navOn = true;
+  try { navOn = navigator.onLine !== false; } catch (e) { }
+  const linkOpen = !!(NET.role === 'client' ? (NET.hostConn && NET.hostConn.open)
+                                            : (NET.role === 'host' && NET.peer && NET.peer.open));
+  const inRoom = !!NET.role;
+  const online = navOn || linkOpen;
+  let label, detail;
+  if (!online) { label = 'Offline'; detail = inRoom ? 'room link lost' : 'no network'; }
+  else if (inRoom) { label = 'Online'; detail = netCountText(netOnlineCount()); }
+  else { label = 'Online'; detail = 'not in a room'; }
+  return { online: online, label: label, detail: detail, inRoom: inRoom, linkOpen: linkOpen, navOn: navOn };
+}
+function netHudLine() {
+  const t = netOnlineState();
+  // One short line, never two: the HUD is three icons and a text row, and this must not grow.
+  return (t.online ? '\u25CF ' : '\u25CB ') + t.label + ' \u00b7 ' + t.detail;
+}
 // status line in the corner: role + room + player counter
 function netStatusShow(extra) {
   if (!NET.role) return;
@@ -10414,7 +10435,7 @@ function frame(now) {
   if (infoT <= 0) {
     infoT = 0.25;
     const el = $('dbg');
-    let s = '';
+    let s = netHudLine() + '\n';
     if (NET.role) s += (NET.role === 'host' ? 'Hosting' : 'Joined') + ' · ' + netCountText(netOnlineCount()) + '\n';
     if (OPT.coords || debugOn) s += 'Position: ' + Math.floor(P.x) + ', ' + Math.floor(P.y) + ', ' + Math.floor(P.z) + '\nBiome: ' + W.BIOME_NAMES[W.biomeAt(Math.floor(P.x), Math.floor(P.z))] + '\n';
     if (debugOn) {
@@ -12474,7 +12495,7 @@ function boot(aimg, simg, seed0) {
     // The networking state is module-scoped, so expose it read-only for diagnostics and
     // for the automated browser tests that caught the save/invite bugs.
     get NET() { return NET; }, get SEED() { return SEED; },
-    netSessionActive: () => netSessionActive(), netAwaySave: (r) => netAwaySave(r), worldSnapshot: () => worldSnapshot(), inviteURL: () => inviteURL(),
+    netSessionActive: () => netSessionActive(), netAwaySave: (r) => netAwaySave(r), netOnlineState: () => netOnlineState(), netHudLine: () => netHudLine(), worldSnapshot: () => worldSnapshot(), inviteURL: () => inviteURL(),
     get W() { return W; }, get B() { return B; }, get state() { return state; }, get mode() { return mode; }, get loading() { return loading; }, get hit() { return hit; },
     get meshes() { return meshes; }, get busy() { return streamBusy; }, get fps() { return fpsA; }, get cam() { return cam; }, get sel() { return sel; }, get time() { return dayTime; }, set time(v) { dayTime = v; },
     set freeCam(v) { freeCam = v; }, get furnaces() { return furnaces; }, get SMELT() { return SMELT; }, get FUEL() { return FUEL; }, tapAttack, openFurnace, closeFurn, get rig() { return myRig; }, get scene() { return scene; }, get clouds() { return clouds; }, mouse, pad, btn, tch, drops, rainAudio, itemGeo, set weather(v){ weatherPower=v; }, get locked() { return locked; }, get mineTouch() { return mineTouch; }, get aim() { return [aimOn, aimX, aimY, aimId]; },

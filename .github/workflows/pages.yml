@@ -35,6 +35,14 @@ jobs:
           mkdir -p _site
           cp index.html manifest.webmanifest sw.js favicon.ico icon-512.png _site/
           cp -r icons _site/
+          # A service worker whose bytes never change is never re-installed, so a phone keeps
+          # the first build it ever downloaded. That is how several multiplayer fixes reached
+          # nobody. Stamp the worker with this commit, so every deploy is a new worker and the
+          # phone is forced onto the new build. The shipped sw.js only ever needs its own
+          # CACHE bumped for an offline-only change; this line makes forgetting harmless.
+          SHORT_SHA=$(echo "$GITHUB_SHA" | cut -c1-12)
+          sed -i "s/^const CACHE = 'rolicraft-v[0-9]*'/const CACHE = 'rolicraft-$SHORT_SHA'/" _site/sw.js
+          grep -n "const CACHE" _site/sw.js
           # A .nojekyll file stops Pages from running Jekyll over the upload. Nothing here
           # needs Jekyll, and without it any path starting with an underscore is dropped.
           touch _site/.nojekyll
