@@ -93,6 +93,20 @@ ok('the worker tells open windows to reload',
 const buildStamp = (html.match(/content="(\d{4}-\d{2}-\d{2}-[a-z0-9-]+)"/) || [])[1];
 ok('the page carries a build stamp', !!buildStamp, String(buildStamp));
 
+/* ---------------------------------------------------------------- telling the failures apart */
+// "Multiplayer doesn't work" has three very different causes (signalling, nobody hosting, no
+// path between the two networks) and on a phone they look identical. One command must name
+// the real one, or every fix is a guess.
+group('the reason multiplayer failed can be named');
+ok('there is a one-command multiplayer diagnosis',
+  /__dbg\.mpDoctor = async/.test(html));
+ok('it separates signalling, room and path',
+  /out\.signalling/.test(html) && /out\.roomState/.test(html) && /out\.path/.test(html));
+ok('it hands back a plain-language next step',
+  /out\.hint = /.test(html) && /run await __dbg\.testRelay\(\)/.test(html));
+ok('it reuses the same room id as a real join',
+  /out\.room = \(seed \| 0\) === PUBLIC_SEED \? PUBLIC_ROOM : netRoomId\(seed\)/.test(html));
+
 /* ---------------------------------------------------------------- the network is visible */
 group('the HUD says whether we are online');
 ok('the HUD has one online/offline sentence',

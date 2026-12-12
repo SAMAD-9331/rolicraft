@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-net-hud">
+<meta name="rolicraft-build" content="2026-12-12-doctor">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -9120,6 +9120,44 @@ function updateIceDebug() {
     window.__dbg.ice = { servers: NET_ICE_SERVERS.length, relays: turnCount };
     window.__dbg.iceServers = () => NET_ICE_SERVERS;
     window.__dbg.mintRelay = () => iceMeteredCredential();
+    // "Multiplayer nahi chala" has three very different causes and they look identical on a
+    // phone. This prints which one it is, in one screen, so the answer is not a guess:
+    //   1. signalling: can PeerJS reach its cloud at all?
+    //   2. room: is somebody actually hosting this seed?
+    //   3. path: can this network reach the other player (relay needed)?
+    window.__dbg.mpDoctor = async (seedText) => {
+      const out = { seed: null, room: null, signalling: '', roomState: '', path: '', hint: '' };
+      try {
+        const seed = (seedText != null && String(seedText).length) ? seedFromText(seedText) : (NET.seed | 0);
+        out.seed = seed;
+        out.room = (seed | 0) === PUBLIC_SEED ? PUBLIC_ROOM : netRoomId(seed);
+        // 1. signalling: a throwaway peer must open within a few seconds
+        out.signalling = await new Promise(res => {
+          let done = false;
+          const finish = v => { if (!done) { done = true; res(v); } };
+          let p = null;
+          try {
+            p = new Peer(undefined, netPeerOpts());
+          } catch (e) { finish('PeerJS could not start'); return; }
+          const t = setTimeout(() => finish('no answer in 8s (signalling blocked or very slow)'), 8000);
+          p.on('open', () => { clearTimeout(t); try { p.destroy(); } catch (e) { } finish('ok'); });
+          p.on('error', e => { clearTimeout(t); try { p.destroy(); } catch (e) { } finish((e && (e.type || e.message)) || 'error'); });
+        });
+        // 2/3. the live room, if we are in one
+        out.roomState = !NET.role ? 'not in a room yet'
+          : (NET.role === 'host' ? 'you are the HOST (' + netCountText(netOnlineCount()) + ')'
+                                 : 'you are a GUEST · link ' + (NET.hostConn && NET.hostConn.open ? 'open' : 'NOT open'));
+        out.path = NET.iceState || (NET.role ? 'connecting' : 'n/a');
+        const st = netOnlineState();
+        out.hint = !st.online ? 'You are offline. Turn on WiFi or mobile data first.'
+          : out.signalling !== 'ok' ? 'Signalling (the matchmaker) is unreachable from this network. Try another network.'
+          : (NET.role === 'host' && netOnlineCount() === 1) ? 'Nobody has joined yet. The friend must type the SAME seed (or open your invite link) and press Join.'
+          : (NET.role === 'client' && !(NET.hostConn && NET.hostConn.open)) ? 'You cannot reach the host. This is the relay case: run await __dbg.testRelay().'
+          : !NET.role ? 'You are not in a room. Play, or Multiplayer -> type the seed -> Join.'
+          : 'Looks fine: the room is connected.';
+        return out;
+      } catch (e) { out.hint = 'error: ' + (e && e.message); return out; }
+    };
     // Self-test for "can a friend in another city reach me?" - run in the browser console.
     // It asks the browser's own ICE agent for a relay candidate with the policy forced to
     // 'relay', which is the only path that crosses two carrier-grade NATs. Zero relay
