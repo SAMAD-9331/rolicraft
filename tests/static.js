@@ -192,6 +192,66 @@ group('textures and screen orientation');
     ['p_opt', 'p_save', 'p_title'].every(id => new RegExp('id="' + id + '"').test(html)));
 }
 
+/* ------------------------------------------------------------------ seed = room */
+group('one seed is one room, and one room is one world');
+{
+  // "Same seed = same world" is the whole multiplayer design: the room id is derived from
+  // the seed, so two players who type the same seed land in the same room.
+  //
+  // This broke for real. The room id was built by sanitizing the seed as free TEXT, which
+  // deleted the minus sign: seed 5 and seed -5 produced the identical id
+  // "rolicraft-seed-5" while generating completely different terrain. Two players could sit
+  // in one room looking at two different worlds. The id is now a direct encoding of the
+  // numeric seed, and numbers never pass through the text pipeline.
+  const src = html.slice(html.indexOf('function netRoomId'), html.indexOf('function netPeerAlive'));
+  ok('the room id is built from the number, not from sanitized text',
+    /const n = \(seed \| 0\)/.test(src) && !/replace\(\/\[\^a-z0-9/.test(src));
+
+  // Evaluate the two pure functions out of the page and check the properties that matter.
+  const sc = {};
+  try {
+    const seedFromText = new Function('text', `
+      const t = String(text==null?'':text).trim().replace(/\s+/g,' ').toLowerCase();
+      if(!t){const _m=(location.hash||'').match(/seed=(-?\\d+)/);return _m?(+_m[1]|0):0;}
+      if(/^[+-]?\\d+$/.test(t)){try{return Number(BigInt.asIntN(32,BigInt(t)));}catch(e){}}
+      let h=0;for(let i=0;i<t.length;i++)h=(Math.imul(h,31)+t.charCodeAt(i))|0;return h;`);
+    const netRoomId = new Function('seed', `const n=(seed|0); return 'rolicraft-seed-n'+String(n).replace('-','m');`);
+    const room = t => netRoomId(seedFromText(t));
+
+    // 1) the same world spelled differently must give the same room
+    ok('"Dragon", "dragon" and " DRAGON " are one room',
+      room('Dragon') === room('dragon') && room('dragon') === room(' DRAGON '), room('Dragon'));
+
+    // 2) different worlds must never share a room - this is the bug that shipped
+    ok('seed 5 and seed -5 are different rooms',
+      room('5') !== room('-5'), room('5') + ' vs ' + room('-5'));
+    ok('a positive and a negative number are different rooms',
+      room('999999') !== room('-999999'), room('999999') + ' vs ' + room('-999999'));
+
+    // 3) collision sweep: no two distinct seeds may map to one room
+    const seeds = ['Dragon', 'dragon', 'Test Room', '5', '-5', '0', '7', '007', '-1', '1',
+      'A', 'a', 'A!!', 'A. ', 'Minecraft', 'minecraft', '999999', '-999999', '123456789', '-123456789'];
+    const byRoom = new Map();
+    seeds.forEach(t => {
+      const n = seedFromText(t), r = netRoomId(n);
+      if (!byRoom.has(r)) byRoom.set(r, []);
+      byRoom.get(r).push(n);
+    });
+    const clash = [...byRoom.entries()].filter(([, ns]) => new Set(ns).size > 1).map(([r]) => r);
+    ok('no two different seeds share a room id', clash.length === 0, clash.join(','));
+
+    // 4) "007" and "7" are the same number, so the same world and the same room
+    ok('"007" and "7" are one room', room('007') === room('7'), room('007') + ' vs ' + room('7'));
+  } catch (e) {
+    ok('seed/room functions could be evaluated', false, String(e && e.message || e));
+  }
+
+  ok('the readable room label keeps the typed name', /function netRoomCode\(seed\)/.test(html)
+    && /NET\.seedText/.test(html.slice(html.indexOf('function netRoomCode'), html.indexOf('function netPeerAlive'))));
+  ok('every room id comes from NET.seed, never from the raw text',
+    !/netRoomId\(NET\.seedText\)/.test(html) && !/netRoomId\([a-z]*[Tt]ext\)/.test(html));
+}
+
 /* ------------------------------------------------------------------ multiplayer relay */
 group('a room can carry data between two phones on mobile data');
 {

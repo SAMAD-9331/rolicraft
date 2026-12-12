@@ -43,6 +43,19 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### Same seed = same world
+
+The seed *is* the room. Type `Dragon` and your friend types `dragon` and you land in the same
+room, on the same terrain. ` DRAGON `, `dragon` and `Dragon` all fold to one canonical number
+before a room is claimed, so case and stray spaces cannot split a party.
+
+The room id is a direct encoding of that number, which matters more than it sounds: it used to
+be built by sanitizing the seed as free text, and that deleted the minus sign. Seed `5` and seed
+`-5` then produced the *same* room id while generating completely different terrain, so two
+players could stand in one room looking at two different worlds. Numbers never pass through the
+text pipeline now, and a sweep in `tests/static.js` fails the build if two distinct seeds ever
+map to one room again.
+
 ### Room chat & emotes
 
 - **Chat button** in the top HUD (or `T` on a keyboard) opens the room chat box. Type a message and

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-relay-live">
+<meta name="rolicraft-build" content="2026-12-12-seed-room">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -8995,13 +8995,33 @@ function netStatusShow(extra) {
 }
 function netStatusTick() { if (NET.role && !NET.syncing) netStatusShow(''); }
 // turn any seed text into a clean PeerJS room id: rolicraft-seed-123
+// The room id must be a one-to-one encoding of the numeric seed. It used to sanitize the
+// number as free text, which stripped the minus sign: seed 5 and seed -5 produced the SAME
+// room id while being different worlds, so two players could stand in one room and see
+// completely different terrain. Numbers are now encoded directly, and never through the
+// text pipeline.
 function netRoomId(seed) {
-  let s = String(seed).trim().toLowerCase().replace(/[^a-z0-9_\-\s]/g, '').replace(/[\s_]+/g, '-').replace(/^-+|-+$/g, '');
-  if (!s) s = String(seed >>> 0);
-  if (s.length > 40) s = s.slice(0, 40);
-  return 'rolicraft-seed-' + s;
+  const n = (seed | 0);
+  // "n" marks a numeric seed; the sign is preserved so -5 and 5 stay apart. The bitwise |0
+  // is the same normalisation the world generator uses, so id and terrain cannot diverge.
+  return 'rolicraft-seed-n' + String(n).replace('-', 'm');
 }
-function netRoomCode(seed) { return netRoomId(seed).replace('rolicraft-seed-', ''); }
+function netRoomIdFromText(text) {
+  // A room is always addressed by its canonical numeric seed: "Dragon", "dragon" and
+  // " -DRAGON " fold to one number, and "007" and "7" fold to the same world.
+  return netRoomId(seedFromText(text));
+}
+// The readable half of the room id, for the label only. "Dragon" should read as a name, not
+// as the number it hashed to, so a text seed keeps its folded form here - the ROOM itself is
+// still keyed on the number, which is what makes the two agree.
+function netRoomCode(seed) {
+  const n = seed | 0;
+  if (NET.seedText && (NET.seed | 0) === n) {
+    const t = String(NET.seedText).trim().replace(/\s+/g, ' ').toLowerCase();
+    if (t) return t.slice(0, 24);
+  }
+  return String(n);
+}
 function netPeerAlive() { const p = NET.peer; return !!(p && !p.destroyed && !p.disconnected && p.open); }
 // the CDN script can be blocked by a network - try the mirror before giving up on multiplayer
 function netEnsurePeer(cb) {
