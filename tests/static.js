@@ -142,6 +142,18 @@ ok('joining says it is receiving the world, not just "Building terrain"',
 // A world created from "Create New World" was a SOLO world: no room, so a friend who typed the
 // same seed found nothing. Every world is a room now, addressed by its seed, which is what makes
 // the seed a password.
+/* ---------------------------------------------------------------- saved worlds are online too */
+// A saved world used to reopen with netReset() and no room, so the HUD said "not in a room" and
+// a friend typing the seed found nobody - while the invite banner promised the opposite.
+group('a saved world is online unless Public is off');
+ok('a saved world opens as a room',
+  /function playFromMenu\(\)[\s\S]{0,1600}?savedSeed !== PUBLIC_SEED[\s\S]{0,900}?startWorldRoom\(savedSeed/.test(html));
+ok('Public OFF is a genuinely offline world, not a room',
+  /function startOffline\(seed, label\)[\s\S]{0,260}?netReset\(NET\.token\)[\s\S]{0,220}?newWorld\(/.test(html)
+  && /startOffline\(savedSeed/.test(html) && /startOffline\(PUBLIC_SEED/.test(html));
+ok('the invite banner only appears when a room exists',
+  /const live = netSessionActive\(\) \|\| \(NET\.peer && NET\.peer\.open\) \|\| NET\.conns\.size > 0/.test(html));
+
 group('a created world is a room, and its seed is the password');
 ok('creating a world joins its room instead of going solo',
   /function startWorldRoom\(seed, label\)/.test(html) && /joinSeedWorld\('survival', seed, label\)/.test(html));
@@ -189,15 +201,15 @@ ok('Play is decided in exactly one place',
   /function playFromMenu\(\)/.test(html)
   && /tap\('w_card', playFromMenu\)/.test(html));
 ok('My World opens the public room, but never swallows a private save',
-  /function playFromMenu\(\)[\s\S]{0,1400}?worldList\(\)\[0\][\s\S]{0,700}?savedSeed !== PUBLIC_SEED[\s\S]{0,700}?netReset\(NET\.token\)[\s\S]{0,400}?setState\('play'\)[\s\S]{0,400}?publicOn\(\)[\s\S]{0,200}?startPublic\(\)/.test(html));
-ok('a private save still opens exactly as before',
-  /savedSeed !== PUBLIC_SEED[\s\S]{0,600}?setState\('play'\)/.test(html));
+  /function playFromMenu\(\)[\s\S]{0,1600}?worldList\(\)\[0\][\s\S]{0,700}?savedSeed !== PUBLIC_SEED[\s\S]{0,900}?startWorldRoom\(savedSeed[\s\S]{0,600}?startPublic\(\)/.test(html));
+ok('a private save still opens exactly as itself',
+  /savedSeed !== PUBLIC_SEED[\s\S]{0,900}?startWorldRoom\(savedSeed/.test(html));
 // Public ON/OFF: the switch a player uses to meet others, or to be left alone in the same
 // terrain. OFF must never join a room - a roomless world is the whole point of the switch.
 ok('the Play screen has a Public ON/OFF switch',
   /id="w_pub"[^>]*>Public: /.test(html) && /tap\('w_pub'/.test(html));
 ok('Public OFF opens the same terrain and joins no room',
-  /if \(publicOn\(\)\) \{ startPublic\(\); return; \}[\s\S]{0,220}?startSolo\(PUBLIC_SEED\)/.test(html));
+  /if \(!offline\) \{ startPublic\(\); return; \}[\s\S]{0,260}?startOffline\(PUBLIC_SEED/.test(html));
 ok('the switch defaults to ON so opening the site still meets everybody',
   /function publicOn\(\)[\s\S]{0,320}?v === null[\s\S]{0,120}?true/.test(html));
 ok('the label is refreshed whenever the Play screen opens',
