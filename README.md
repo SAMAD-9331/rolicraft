@@ -43,6 +43,33 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### A room whose host never answers stops being called "connecting"
+
+A room's id is its seed, and the id can outlive the host: a closed tab keeps its PeerJS claim until
+the server drops it, and a phone asleep behind the relay answers nothing at all. The guest's data
+channel then **opens and stays silent for ever** — no error, no close, just a room that never
+carries anything. The old code noticed only after 20 seconds of silence and then re-joined the same
+dead host, so the status line fell back to "Connecting" again and again. That is the report.
+
+- silence is counted **from the moment the link opened**, not from the last packet — any real host
+  answers a join at once (`hello`, then the snapshot, then a ping every 3 s)
+- the ordinary retry path still runs first, so a host that is merely slow to build is not punished
+- when every retry is used up and not one byte has arrived, the guest stops waiting **without
+  losing the world**: it is already standing in its own copy of the same seed, and the overlay and
+  the loader are gone. The status line says `Nobody is answering - playing your copy`
+- in the background it tries to claim the room id for as long as the player stays. The abandoned
+  claim expires on PeerJS Cloud within about a minute, so the first attempt after that wins
+- winning publishes the room (`netStartWorld()` on top of the live world, so nothing the player
+  built is regenerated) and arms the snapshot, so a friend who joins afterwards is caught up
+
+Verified with a deliberately mute "zombie" host holding the id:
+
+```
+dead claim detected at 10 s      role=""  "Nobody is answering - playing your copy"  (playable)
+stale claimant closed            role=host  ready=true                        (room taken back)
+friend types the same seed       role=client  "Online: 2 Players"              (caught up)
+```
+
 ### The invite banner can be dismissed
 
 `#hud` is `pointer-events: none` so the world stays playable through it. Every control inside has

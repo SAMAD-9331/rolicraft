@@ -153,6 +153,27 @@ ok('joining says it is receiving the world, not just "Building terrain"',
 // A guest's count arrives in the host's periodic 'st' message. It was stored but the HUD only
 // rebuilt on its own quarter-second tick, so a fresh guest showed a stale "1 Player" and looked
 // like the join half-failed.
+/* ------------------------------------------------- a silent room must never look like "connecting" */
+// The room id is a seed, so it can outlive its host: a closed browser keeps its claim until
+// PeerJS drops it, and a phone asleep behind the relay answers nothing. The guest's data
+// channel then OPENS and stays silent for ever. Only waiting NET_DEAD_MS (20 s) and then
+// re-joining the same dead host is what players reported as "stuck on Connecting".
+group('a room whose host never answers is not called "connecting" for ever');
+ok('silence is measured from the moment the link opened',
+  /NET\.clientSince = performance\.now\(\)/.test(html) && /NET\.gotData = false/.test(html));
+ok('the first byte clears the silent state',
+  /if \(!NET\.gotData\) \{ NET\.gotData = true; netStatusShow\(''\); \}/.test(html));
+ok('a link that never said a word is written off after NET_FIRST_BYTE_MS',
+  /const NET_FIRST_BYTE_MS = \d+;/.test(html) && /!NET\.gotData && NET\.clientSince && t - NET\.clientSince > NET_FIRST_BYTE_MS/.test(html));
+ok('writing it off does not throw the player out of the world',
+  /function netDeadClaim\(t\)/.test(html) && /Nobody is answering/.test(html) && /netReclaimRoom\(token\)/.test(html));
+ok('the player keeps playing while the room is claimed in the background',
+  /function netReclaimRoom\(token\)/.test(html) && /unavailable-id/.test(html) && /backoff = Math\.min/.test(html));
+ok('a won room publishes itself as ready, so guests get the snapshot',
+  /NET\.role = 'host'; NET\.migrating = false; NET\.hostId = id;[\s\S]{0,200}?netStartWorld\(\)/.test(html));
+ok('a stale join timeout cannot put the player back on the dead link',
+  /if \(NET\.deadClaiming\) return;[\s\S]{0,200}?if \(NET\.ready && !NET\.syncing\) return;/.test(html));
+
 group('the player count is right the moment it changes');
 ok('a guest applies the host count immediately',
   /function netApplyCount\(n\)/.test(html) && /NET\.remoteCount = v;[\s\S]{0,200}?refreshHudNow\(\)/.test(html));
