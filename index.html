@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-mp">
+<meta name="rolicraft-build" content="2026-12-12-relay-fix">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -113,6 +113,8 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 #title #splash{color:#ffff3f;font-size:calc(var(--u)*11);text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #3f3f00;transform:rotate(-12deg);margin:calc(var(--u)*-8) 0 calc(var(--u)*2) min(46vw,calc(var(--u)*140));animation:spl 0.9s ease-in-out infinite alternate;white-space:nowrap}
 @keyframes spl{from{transform:rotate(-12deg) scale(1)}to{transform:rotate(-12deg) scale(1.08)}}
 #title .menu{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*3);margin:auto 0}
+#title #copyright{position:absolute;left:calc(8px + var(--sal));right:calc(8px + var(--sar));bottom:calc(8px + var(--sab));font-size:calc(var(--u)*5.5);line-height:1.45;text-align:center;color:#fff;text-shadow:var(--u) var(--u) 0 #000}
+#title #copyright a{color:#c8f39d;pointer-events:auto}
 #title #ver{position:absolute;left:calc(6px + var(--sal));bottom:calc(4px + var(--sab));font-size:calc(var(--u)*8);text-shadow:var(--u) var(--u) 0 #3f3f3f}
 #title #ver2{position:absolute;right:calc(6px + var(--sar));bottom:calc(4px + var(--sab));font-size:calc(var(--u)*8);text-shadow:var(--u) var(--u) 0 #3f3f3f}
 #om .opts{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*3);max-height:70vh;overflow-y:auto;pointer-events:auto;touch-action:pan-y;padding:var(--u)}
@@ -160,6 +162,8 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 .rc em b{font-weight:normal;color:#ffe680;font-size:calc(var(--u)*8);text-shadow:var(--u) var(--u) 0 #3f3f3f}
 @media (orientation:portrait){.cols{flex-direction:column;align-items:center}.craft{width:calc(var(--c)*9);max-height:calc(var(--c)*3.2)}}
 
+#mp_seed{pointer-events:auto;width:min(calc(var(--u)*150),88vw);box-sizing:border-box;background:#222;color:#fff;border:var(--u) solid #aaa;padding:calc(var(--u)*4);font:inherit;font-size:calc(var(--u)*10);text-align:center;user-select:text;touch-action:auto}
+#mpm{gap:calc(var(--u)*5)}
 #seed_input{pointer-events:auto;width:min(calc(var(--u)*150),88vw);box-sizing:border-box;background:#222;color:#fff;border:var(--u) solid #aaa;padding:calc(var(--u)*4);font:inherit;font-size:calc(var(--u)*10);text-align:center;user-select:text;touch-action:auto}
 #title .menu{max-height:70vh;overflow-y:auto;touch-action:pan-y;justify-content:safe center}
 #pm{overflow-y:auto;touch-action:pan-y;justify-content:safe center}
@@ -402,7 +406,7 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
  </div>
  <div id="cross"></div>
  <div id="dbg"></div>
- <div id="topbtn"><div id="npc_hud_btn" style="display:none"></div><div class="tb" id="rotb"><svg viewBox="0 0 16 16"><path fill="none" stroke="#fff" stroke-width="1.5" d="M2.6 6.2A6 6 0 1 1 2 9.4"/><path d="M2.2 3.2 3.5 6.6 0.4 5.5z"/><rect x="6" y="6" width="7" height="4.6" rx="0.8" fill="#fff"/></svg></div><div class="tb" id="chb"><svg viewBox="0 0 16 16"><path d="M2 2.5h12v8H8.6L5 14v-3.5H2z"/></svg></div><div class="tb" id="pz"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v1.8h-11zM2.5 7.1h11v1.8h-11zM2.5 10.7h11v1.8h-11z"/></svg></div></div>
+ <div id="topbtn"><div id="npc_hud_btn" style="display:none"></div><div class="tb" id="rotb"><svg viewBox="0 0 16 16"><path fill="none" stroke="#fff" stroke-width="1.5" d="M2.6 6.2A6 6 0 1 1 2 9.4"/><path d="M2.2 3.2 3.5 6.6 0.4 5.5z"/><rect x="6" y="6" width="7" height="4.6" rx="0.8" fill="#fff"/></svg></div><div class="tb" id="cm" title="Camera" aria-label="Camera"><svg viewBox="0 0 16 16"><path d="M5.3 2.6 6.2 4.4H3.2A1.7 1.7 0 0 0 1.5 6.1v6.2a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7V6.1a1.7 1.7 0 0 0-1.7-1.7H9.8L8.9 2.6z"/><circle cx="8" cy="9.2" r="2.6" fill="#4a4a4a"/><circle cx="8" cy="9.2" r="1.3"/></svg></div><div class="tb" id="chb"><svg viewBox="0 0 16 16"><path d="M2 2.5h12v8H8.6L5 14v-3.5H2z"/></svg></div><div class="tb" id="pz"><svg viewBox="0 0 16 16"><path d="M2.5 3.5h11v1.8h-11zM2.5 7.1h11v1.8h-11zM2.5 10.7h11v1.8h-11z"/></svg></div></div>
 <div id="toast"></div>
  <div id="joy"><div id="joyk"></div></div>
  <div id="rb">
@@ -419,20 +423,16 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
 </div>
 <div class="scr" id="title">
  <canvas id="logo" width="688" height="112"></canvas>
- <div id="splash">Hi there!</div>
  <div class="menu">
   <div class="btn wide" id="t_cont" data-start="true">Singleplayer</div>
+  <div class="btn wide" id="t_mp">Multiplayer</div>
   <div class="row mcrow"><div class="btn half" id="t_opt">Options...</div><div class="btn half" id="t_skin">Skins...</div></div>
  </div>
- <div id="ver">Rolicraft 1.0</div><div id="ver2">An independent fan-made voxel game</div>
- <p style="position:absolute;bottom:12px;left:16px;right:16px;text-align:center;font-size:12px;line-height:1.5;color:#e6e6e6;text-shadow:1px 1px #000">Mob assets &amp; adapted animations: <a href="https://modrinth.com/resourcepack/fresh-animations" target="_blank" rel="noopener noreferrer" style="color:#c8f39d">Fresh Animations by FreshLX</a><br>15 animated mobs · personal-use web adaptation</p>
+ <div id="copyright">© 2026 SAMAD-9331 · Original Rolicraft material<br>Mob assets &amp; adapted animations: <a href="https://modrinth.com/resourcepack/fresh-animations" target="_blank" rel="noopener noreferrer">Fresh Animations by FreshLX</a> · personal-use adaptation</div>
 </div>
 <div class="scr" id="pm">
  <h1>Game Menu</h1>
  <div class="btn" id="p_back">Back to Game</div>
- <div class="btn" id="p_invite">Copy Invite Link</div>
- <div class="btn" id="p_cam">Camera: First Person</div>
- <div class="btn" id="p_emo">Emotes</div>
  <div class="btn" id="p_opt">Options</div>
  <div class="btn" id="p_save">Save Now</div>
  <div class="btn" id="p_title">Save and Quit to Title</div>
@@ -441,16 +441,19 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
  <h1>Play</h1>
  <div class="wcard" id="w_card" data-start="true"><i id="w_icon"></i><div>My World<small>Survival</small></div></div>
  <div class="btn" id="w_new">Create New World</div>
- <div class="btn" id="w_join">Join with Invite Link</div>
- <input id="w_join_input" type="text" maxlength="300" placeholder="Paste a game link or seed here" autocomplete="off" spellcheck="false">
  <div class="btn" id="w_back">Back</div>
 </div>
 <div class="scr dirt" id="wcs">
  <h1>Create New World</h1>
  <input id="seed_input" type="text" maxlength="32" placeholder="Seed for the world generator (optional)" autocomplete="off" spellcheck="false">
- <div id="seed_hint" style="font-size:calc(var(--u)*7);opacity:.75;text-shadow:1px 1px #000;text-align:center;max-width:88vw">Leave empty for a random seed. Words and numbers both work.<br>Same seed = same multiplayer world: the first player hosts it, everybody else joins automatically.</div>
  <div class="btn" id="wcs_go">Create New World</div>
  <div class="btn" id="wcs_back">Back</div>
+</div>
+<div class="scr dirt" id="mpm">
+ <h1>Multiplayer</h1>
+ <input id="mp_seed" type="text" maxlength="32" placeholder="Enter seed" autocomplete="off" spellcheck="false">
+ <div class="btn" id="mp_go">Join</div>
+ <div class="btn" id="mp_back">Back</div>
 </div>
 <div class="scr" id="shm">
  <h1>Shaders</h1>
@@ -461,7 +464,6 @@ body[data-state="fur"] #topbtn,body[data-state="fur"] #cm{display:none!important
  <h1>Options</h1>
  <div class="ow">
   <div class="opts" id="opts"></div>
-  <div class="btn" id="o_new">New World</div>
  </div>
  <div class="btn" id="o_done">Done</div>
 </div>
@@ -2759,6 +2761,8 @@ OPT.res = 2;
 OPT.autojump = true; OPT.split = true; OPT.bob = true; OPT.wind = true;
 OPT.fancy = true; OPT.weather = true; OPT.cycle = true; OPT.coords = false;
 OPT.nocubes = false;
+// control size, hotbar size and their opacity are all fixed at Medium
+OPT.ctlSize = 1; OPT.barSize = 1; OPT.ctlOp = 2; OPT.barOp = 2;
 OPT.pet = false; // user chose player and butterflies only
 OPT.npc = false; // NPC removed — no autonomous Nova, no per-tick brain loop
 function saveOpt() {
@@ -5803,7 +5807,7 @@ function layout() {
 }
 
 // ------------------------------------------------------------------ screens / state
-const SCR = { fur: 'fm', che: 'cs', shm: 'shm', title: 'title', wm: 'wm', wcs: 'wcs', pause: 'pm', opts: 'om', inv: 'iv', npcm: 'npcm', dead: 'dm' };
+const SCR = { fur: 'fm', che: 'cs', mpm: 'mpm', shm: 'shm', title: 'title', wm: 'wm', wcs: 'wcs', pause: 'pm', opts: 'om', inv: 'iv', npcm: 'npcm', dead: 'dm' };
 let wConf = false, optsBack = 'pause', newConf = false, invTable = false;
 let stateT = 0, eatClick = false, played = false;
 // a screen opened on pointerdown must not receive the click that the same touch produces afterwards
@@ -5812,16 +5816,16 @@ function setState(s) {
   const prev = state; state = s; stateT = performance.now();
   document.body.dataset.state = s === 'play' ? 'playing' : (s === 'pause' ? 'paused' : (s === 'dead' ? 'gameover' : s));
   for (const k in SCR) $(SCR[k]).classList.toggle('on', k === s);
-  $('hud').classList.toggle('off', s === 'title' || s === 'wm' || s === 'load' || s === 'opts' || s === 'shm');
+  $('hud').classList.toggle('off', s === 'title' || s === 'wm' || s === 'mpm' || s === 'load' || s === 'opts' || s === 'shm');
   $('hud').classList.toggle('screenov', s === 'inv' || s === 'che' || s === 'fur' || s === 'npcm');
   if (s === 'inv' || s === 'che' || s === 'fur' || s === 'npcm') { toastT = 0; const t = $('toast'); if (t) t.classList.remove('on'); }
   if (s !== 'play') { try { netChatHideAll(); } catch (e) { } }
-  running = s === 'play' || s === 'dead' || s === 'inv' || s === 'fur' || s === 'che' || s === 'npcm' || (MULTI && s !== 'title' && s !== 'wm' && s !== 'load');
+  running = s === 'play' || s === 'dead' || s === 'inv' || s === 'fur' || s === 'che' || s === 'npcm' || (MULTI && s !== 'title' && s !== 'wm' && s !== 'mpm' && s !== 'load');
   if (s !== 'play') { releaseInputs(); try { if (document.pointerLockElement) { unlockByGame = true; document.exitPointerLock(); } } catch (e) { } }
   if (prev === 'play' && s !== 'play') saveGame();
 
   if (s === 'title') { const SPL = ['Hi there!', '100% pure fun!', 'Villagers sleep in beds!', 'Made on a phone!', 'Now with skins!', 'Pixel perfect!', 'Do not dig straight down!', 'Mind the cobblestone stairs!', 'Also try Rolicraft!', 'Sleep through the night!', 'Open source vibes!']; const sp = $('splash'); if (sp) sp.textContent = SPL[Math.random() * SPL.length | 0]; }
-  if (s === 'opts') { renderOpts(); $('o_new').style.display = optsBack === 'title' ? '' : 'none'; }
+  if (s === 'opts') { renderOpts(); }
   if (s === 'npcm') { renderNpcMenu(); }
   if (s === 'wm') { $('w_card').style.display = hasSave ? '' : 'none'; wConf = false; $('w_new').textContent = 'Create New World'; $('w_icon').style.backgroundImage = 'url(' + tileURL('grass_block_side', 0) + ')'; }
   if (s === 'pause') renderPauseMenu();
@@ -5829,7 +5833,7 @@ function setState(s) {
   {   // corner status: only while a room is actually being played
     const ns = $('net-status');
     if (ns) {
-      const hide = (s === 'title' || s === 'wm' || s === 'wcs' || s === 'load');
+      const hide = (s === 'title' || s === 'wm' || s === 'wcs' || s === 'mpm' || s === 'load');
       if (hide) ns.classList.remove('on');
       else if (NET.role) { netStatusTick(); ns.classList.toggle('on', !!ns.textContent); }
     }
@@ -5844,7 +5848,7 @@ function hint() {
 // fancy leaves, weather, day/night and coordinates are pinned ON below: they were nine grey
 // buttons on a phone screen, and their defaults are what almost everybody left them on.
 const OPTDEF = [
-  ['rd', 'Render Distance', [3, 4, 6, 8, 10, 12, 16], v => v + ' chunks'], ['fov', 'FOV', [60, 70, 80, 90, 100]],
+  ['rd', 'Render Distance', [3, 4, 6, 8, 10, 12, 16, 24, 32, 48, 64, 96, 128], v => v + ' chunks'], ['fov', 'FOV', [60, 70, 80, 90, 100]],
   ['sens', 'Sensitivity', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]], ['sound', 'Sound'], ['shader', 'Shaders']
 ];
 const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -5945,7 +5949,8 @@ const MY_BUILD = (document.querySelector('meta[name=rolicraft-build]') || {}).co
 async function checkRemoteBuild() {
   if (!MY_BUILD || reloadingForUpdate) return;
   // a manual force-update must not be undercut by this check racing it
-  if (sessionStorage.getItem('bc2_buildcheck') === '1') return;
+  try { if (sessionStorage.getItem('bc2_buildcheck') === '1') return; } catch (e) { return; }   // storage blocked (in-app preview): skip the check
+  if (location.protocol === 'file:') return;
   try {
     const r = await fetch('index.html?probe=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return;
@@ -5953,7 +5958,7 @@ async function checkRemoteBuild() {
     const m = t.match(/rolicraft-build"\s+content="([^"]+)"/);
     if (!m || !m[1] || m[1] === MY_BUILD) return;
     reloadingForUpdate = true;
-    sessionStorage.setItem('bc2_buildcheck', '1');     // one automatic reload, never a loop
+    try { sessionStorage.setItem('bc2_buildcheck', '1'); } catch (e) { return; }     // one automatic reload, never a loop
     try { if (window.caches && caches.keys) (await caches.keys()).forEach(k => caches.delete(k)); } catch (e) { }
     location.replace(location.pathname + '?fresh=' + Date.now());
   } catch (e) { }
@@ -6073,6 +6078,9 @@ function initAppMode() {
   addEventListener('appinstalled', () => { installEvt = null; installed = true; try { toast('Rolicraft installed\nFind it in your app drawer', 4); } catch (e) { } refreshInstallUI(); });
   addEventListener('load', refreshInstallUI);
   setTimeout(refreshInstallUI, 1500);
+  // A relay file is optional and never blocks anything: warm the cache in the background so a
+  // later room already has it, and if it never arrives STUN alone still covers the same Wi-Fi.
+  setTimeout(() => { try { iceEnsureLoaded(); } catch (e) { } }, 3000);
   // let the title screen paint first, then quietly look for a newer build on the server
   setTimeout(() => { try { checkRemoteBuild(); } catch (e) { } }, 2500);
   // keep the screen awake while playing: an installed game should not dim mid-session
@@ -6093,7 +6101,7 @@ function renderPauseMenu() {
   const b = $('p_cam');
   if (b) b.textContent = 'Camera: ' + (['First Person', 'Third Person'][camMode] || 'First Person');
 }
-function openOpts(back) { optsBack = back; renderOpts(); $('o_new').style.display = back === 'title' ? '' : 'none'; newConf = false; $('o_new').textContent = 'New World'; setState('opts'); }
+function openOpts(back) { optsBack = back; renderOpts(); setState('opts'); }
 function dirtBackground() { const dirt = 'url(' + tileURL('dirt', 0.62) + ')'; document.querySelectorAll('.dirt').forEach(el => { el.style.backgroundImage = dirt; }); }
 
 // ------------------------------------------------------------------ inventory screen
@@ -6292,11 +6300,11 @@ function upgradeLegacySkin(img) {
   return c;
 }
 let skinEdEl = null;
-function openSkinEditor() {
+function openSkinEditor(initC) {
   if (skinEdEl || !skinTex) return;
   const work = document.createElement('canvas'); work.width = work.height = 64;
   const wg = work.getContext('2d', { willReadFrequently: true }); wg.imageSmoothingEnabled = false;
-  const cur = skinTex.image; if (cur && cur.width) wg.drawImage(cur, 0, 0, 64, 64);
+  const cur = initC || skinTex.image; if (cur && cur.width) wg.drawImage(cur, 0, 0, 64, 64);
   let tool = 'pen', color = '#c8742d', zoom = 7, showGrid = true, showGuide = false; const undo = [];
   const el = document.createElement('div'); skinEdEl = el;
   el.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(10,10,12,.94);display:flex;flex-direction:column;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))';
@@ -6396,6 +6404,233 @@ function openSkinEditor() {
   $e('sk_save').addEventListener('click', () => { applySkinCanvas(work, true); close(); try { toast('Skin saved - you are wearing it now!', 2.2); } catch (er) { } });
   toolUI(); sizeIt(); redraw();
 }
+// ------------------------------------------------------------------ 3D SKIN VIEWER (title "Skins..." / inventory pen): orbit the whole model, paint straight onto it, upload a PNG
+let skinVwEl = null;
+function openSkinViewer() {
+  if (skinVwEl || skinEdEl || !skinTex || !steveGeo || !window.THREE) return;
+  const work = document.createElement('canvas'); work.width = work.height = 64;
+  const wg = work.getContext('2d', { willReadFrequently: true }); wg.imageSmoothingEnabled = false;
+  const cur = skinTex.image; if (cur && cur.width) wg.drawImage(cur, 0, 0, 64, 64);
+  let tool = 'pen', color = '#c8742d', brush = 1, layer = 'auto', showOuter = true, spin = false, rotMode = false;
+  const undo = [];
+  if (!document.getElementById('skv_css')) {
+    const st = document.createElement('style'); st.id = 'skv_css';
+    st.textContent =
+      '#skv{position:fixed;inset:0;z-index:80;background:#14161a;color:#fff;display:flex;flex-direction:column;font:inherit;user-select:none;-webkit-user-select:none;box-sizing:border-box;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}' +
+      '#skv .vt{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}' +
+      '#skv .vt b{font-weight:normal;font-size:17px;text-shadow:2px 2px #222}' +
+      '#skv .vm{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;margin-top:6px}' +
+      '#skv .vs{position:relative;flex:1 1 auto;min-height:140px;border:2px solid #000;background:radial-gradient(ellipse at 50% 35%,#3a4350,#171a1f 75%);overflow:hidden}' +
+      '#skv #v_cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}' +
+      '#skv .vh{position:absolute;left:6px;right:6px;bottom:4px;font-size:11px;color:#c8d0da;text-align:center;pointer-events:none;text-shadow:1px 1px #000}' +
+      '#skv .vp{flex:0 0 auto;max-height:46%;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;display:flex;flex-direction:column;gap:4px;padding-bottom:2px}' +
+      '#skv .vr{display:flex;flex-wrap:wrap;align-items:center;gap:3px}' +
+      '#skv .vl{font-size:11px;color:#aeb7c2;min-width:40px}' +
+      '#skv .b{cursor:pointer;padding:6px 9px;background:#6b6b6b;border:2px solid #000;box-shadow:inset 2px 2px 0 #a8a8a8,inset -2px -2px 0 #3a3a3a;color:#fff;font:inherit;font-size:13px;text-shadow:1px 1px #222;text-align:center;line-height:1.1}' +
+      '#skv .b.on,#skv .b.g{background:#3c8527}' +
+      '#skv .b:active{filter:brightness(1.25)}' +
+      '#skv .sw{width:24px;height:24px;border:2px solid #000;cursor:pointer;box-sizing:border-box}' +
+      '@media (orientation:landscape) and (min-width:640px){#skv .vm{flex-direction:row}#skv .vp{flex:0 0 340px;width:340px;max-height:none}}';
+    document.head.appendChild(st);
+  }
+  const el = document.createElement('div'); el.id = 'skv'; skinVwEl = el;
+  el.innerHTML =
+    '<div class="vt"><b>Skins - 3D Viewer</b><div><span class="b g" id="v_save">Save &amp; Wear</span> <span class="b" id="v_x">Cancel</span></div></div>' +
+    '<div class="vm"><div class="vs"><canvas id="v_cv"></canvas><div class="vh">Drag on the model to paint - drag empty space to rotate - pinch / scroll to zoom</div></div>' +
+    '<div class="vp">' +
+    ' <div class="vr"><span class="b vtool" data-t="pen">Paint</span><span class="b vtool" data-t="eraser">Erase</span><span class="b vtool" data-t="fill">Fill</span><span class="b vtool" data-t="part">Part</span><span class="b vtool" data-t="pick">Pick</span></div>' +
+    ' <div class="vr"><input id="v_col" type="color" value="#c8742d" style="width:44px;height:32px;border:2px solid #000;background:none;padding:0"><span class="vl">Colour</span><span class="vl">Brush</span><span class="b vbr" data-b="1">1</span><span class="b vbr" data-b="2">2</span><span class="b vbr" data-b="3">3</span></div>' +
+    ' <div class="vr" id="v_pal" style="display:grid;grid-template-columns:repeat(8,24px);gap:3px"></div>' +
+    ' <div class="vr"><span class="vl">Layer</span><span class="b vly" data-l="auto">Auto</span><span class="b vly" data-l="base">Base</span><span class="b vly" data-l="outer">Outer</span><span class="b" id="v_outer">Outer: On</span></div>' +
+    ' <div class="vr"><span class="b" id="v_mode">Drag: Paint</span><span class="b" id="v_spin">Spin: Off</span><span class="b" id="v_undo">Undo</span></div>' +
+    ' <div class="vr"><span class="vl">Model</span><span class="b" id="v_fillall">Colour whole model</span><span class="b" id="v_clrout">Clear outer</span></div>' +
+    ' <div class="vr"><span class="vl">View</span><span class="b vvw" data-a="0">Front</span><span class="b vvw" data-a="-1.5708">Right</span><span class="b vvw" data-a="3.1416">Back</span><span class="b vvw" data-a="1.5708">Left</span></div>' +
+    ' <div class="vr"><span class="b" id="v_up">Upload PNG</span><span class="b" id="v_dl">Download</span><span class="b" id="v_rs">Reset</span><span class="b" id="v_2d">2D editor</span><input id="v_file" type="file" accept="image/png,image/*" style="display:none"></div>' +
+    ' <div style="font-size:11px;color:#aeb7c2;line-height:1.35">Tools: Paint = brush, Fill = fill one face, Part = fill a whole body part, Pick = copy a colour. Layer Auto paints whatever you see; Outer is the hat / jacket / sleeves layer.</div>' +
+    '</div></div>';
+  document.body.appendChild(el);
+  const $e = id => el.querySelector('#' + id), cvs = $e('v_cv'), stage = el.querySelector('.vs');
+  const clampv = (v, a, b) => Math.max(a, Math.min(b, v));
+  const toast2 = (m, t) => { try { toast(m, t || 2); } catch (er) { } };
+
+  // ---- three.js scene (own renderer, so it never touches the game's)
+  let R2;
+  try { R2 = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, alpha: true }); }
+  catch (er) { el.remove(); skinVwEl = null; toast2('3D viewer is not supported on this device', 3); return; }
+  R2.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); R2.setClearColor(0x000000, 0);
+  const sc = new THREE.Scene(), cam2 = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+  sc.add(cam2);
+  cam2.add(new THREE.AmbientLight(0xffffff, 0.72));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.5); dl.position.set(1.2, 2.2, 2.5); cam2.add(dl);
+  const dl2 = new THREE.DirectionalLight(0xffffff, 0.25); dl2.position.set(-1.5, 0.5, 1); cam2.add(dl2);
+  const tex = new THREE.CanvasTexture(work); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.flipY = false;
+  const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.1 });
+  const rig = new THREE.Group(); sc.add(rig);
+  const meshes = [], geos = [];
+  for (const name in steveGeo) {                       // each part = inner box (first 6 quads) + outer layer box (last 6)
+    const src = steveGeo[name], idx = src.index.array, pv = MODELS.steve.parts[name].pivot;
+    for (let L = 0; L < 2; L++) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', src.getAttribute('position')); g.setAttribute('normal', src.getAttribute('normal')); g.setAttribute('uv', src.getAttribute('uv'));
+      g.setIndex(new THREE.BufferAttribute(idx.slice(L * 36, L * 36 + 36), 1)); geos.push(g);
+      const m = new THREE.Mesh(g, mat); m.position.set(pv[0] * PX, pv[1] * PX, pv[2] * PX); m.userData = { part: name, layer: L };
+      rig.add(m); meshes.push(m);
+    }
+  }
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.75, 40), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = -0.004; sc.add(disc); geos.push(disc.geometry);
+  let theta = 0, phi = 0.12, dist = 4.1, need = true, mode = null, spinT = performance.now(), raf = 0;
+  const TG = new THREE.Vector3(0, 0.9, 0);
+  function placeCam() { cam2.position.set(TG.x + dist * Math.sin(theta) * Math.cos(phi), TG.y + dist * Math.sin(phi), TG.z + dist * Math.cos(theta) * Math.cos(phi)); cam2.lookAt(TG); }
+  function resize() { const w = Math.max(2, stage.clientWidth), h = Math.max(2, stage.clientHeight); R2.setSize(w, h, false); cam2.aspect = w / h; cam2.updateProjectionMatrix(); need = true; }
+  let ro = null; if (window.ResizeObserver) { ro = new ResizeObserver(resize); ro.observe(stage); }
+  window.addEventListener('resize', resize); resize(); setTimeout(resize, 120);
+  function loop(t) {
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (t - spinT) / 1000); spinT = t;
+    if (spin && !mode) { theta += dt * 0.9; need = true; }
+    if (need) { need = false; placeCam(); R2.render(sc, cam2); }
+  }
+  raf = requestAnimationFrame(loop);
+  function refresh() { tex.needsUpdate = true; need = true; }
+
+  // ---- painting helpers (everything is clamped to the face of the model you touch, so paint never leaks onto a neighbouring face)
+  const hex2 = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const rectCache = new Map();
+  function quadRect(part, gq) {
+    const key = part + gq; let r = rectCache.get(key); if (r) return r;
+    const uv = steveGeo[part].getAttribute('uv'); let x0 = 99, y0 = 99, x1 = -1, y1 = -1;
+    for (let v = 0; v < 4; v++) { const u = Math.round(uv.getX(gq * 4 + v) * 64), w = Math.round(uv.getY(gq * 4 + v) * 64); x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, w); y1 = Math.max(y1, w); }
+    r = [x0, y0, x1, y1]; rectCache.set(key, r); return r;      // x1 / y1 are exclusive
+  }
+  function snap() { undo.push(wg.getImageData(0, 0, 64, 64)); if (undo.length > 40) undo.shift(); }
+  function setPx(x, y, erase) { if (erase) wg.clearRect(x, y, 1, 1); else { wg.fillStyle = color; wg.clearRect(x, y, 1, 1); wg.fillRect(x, y, 1, 1); } }
+  function paintAt(h) {
+    const n = brush, o = Math.floor((n - 1) / 2), r = h.r;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const px = h.x - o + i, py = h.y - o + j;
+      if (px >= r[0] && px < r[2] && py >= r[1] && py < r[3]) setPx(px, py, tool === 'eraser');
+    }
+  }
+  function flood(x, y, r) {
+    const im = wg.getImageData(0, 0, 64, 64), d = im.data, c = hex2(color), i0 = (y * 64 + x) * 4, tr = d[i0], tg = d[i0 + 1], tb = d[i0 + 2], ta = d[i0 + 3];
+    if (tr === c[0] && tg === c[1] && tb === c[2] && ta === 255) return;
+    const st = [[x, y]];
+    while (st.length) {
+      const [a, b] = st.pop(); if (a < r[0] || b < r[1] || a >= r[2] || b >= r[3]) continue;
+      const i = (b * 64 + a) * 4; if (d[i] !== tr || d[i + 1] !== tg || d[i + 2] !== tb || d[i + 3] !== ta) continue;
+      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; st.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+    }
+    wg.putImageData(im, 0, 0);
+  }
+  function fillRect(r) { wg.clearRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); wg.fillStyle = color; wg.fillRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); }
+  function fillPart(obj) { for (let q = 0; q < 6; q++) fillRect(quadRect(obj.userData.part, obj.userData.layer * 6 + q)); }
+  function pickColor(x, y) { const d = wg.getImageData(x, y, 1, 1).data; if (d[3] > 0) { color = '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join(''); $e('v_col').value = color; } }
+
+  // ---- ray picking: which pixel of the skin is under the finger
+  const rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function pickHit(cx, cy) {
+    const r = cvs.getBoundingClientRect(); if (!r.width || !r.height) return null;
+    ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    placeCam(); cam2.updateMatrixWorld(true); rig.updateMatrixWorld(true);
+    rc.setFromCamera(ndc, cam2);
+    const hs = rc.intersectObjects(meshes.filter(m => m.visible), false);
+    let fb = null;
+    for (const h of hs) {
+      const L = h.object.userData.layer;
+      if (!h.uv || (layer === 'base' && L !== 0) || (layer === 'outer' && L !== 1)) continue;
+      const rr = quadRect(h.object.userData.part, Math.floor(h.face.a / 4));
+      const x = clampv(Math.floor(h.uv.x * 64), rr[0], rr[2] - 1), y = clampv(Math.floor(h.uv.y * 64), rr[1], rr[3] - 1);
+      const o = { x, y, r: rr, obj: h.object, L };
+      if (layer !== 'auto') return o;
+      if (wg.getImageData(x, y, 1, 1).data[3] > 25) return o;       // first pixel that is actually visible
+      if (!fb || (L === 0 && fb.L === 1)) fb = o;                    // nothing visible here: fall back to the base layer
+    }
+    return fb;
+  }
+  function strokeStart(h) {
+    if (tool === 'pen' || tool === 'eraser') { snap(); paintAt(h); }
+    else if (tool === 'fill') { snap(); flood(h.x, h.y, h.r); }
+    else if (tool === 'part') { snap(); fillPart(h.obj); }
+    else if (tool === 'pick') pickColor(h.x, h.y);
+    refresh();
+  }
+
+  // ---- touch / mouse
+  const pts = new Map(); let pd = 1;
+  const pdist = () => { const a = [...pts.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; };
+  cvs.addEventListener('pointerdown', e => {
+    e.preventDefault(); try { cvs.setPointerCapture(e.pointerId); } catch (er) { }
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size >= 2) { mode = 'pinch'; pd = pdist(); return; }
+    mode = 'orbit';
+    if (!rotMode) { const h = pickHit(e.clientX, e.clientY); if (h) { mode = 'paint'; strokeStart(h); } }
+  });
+  cvs.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p) return; e.preventDefault();
+    if (mode === 'pinch' && pts.size >= 2) { p.x = e.clientX; p.y = e.clientY; const d = pdist(); dist = clampv(dist * pd / d, 2.2, 9); pd = d; need = true; return; }
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (mode === 'orbit') { theta -= dx * 0.01; phi = clampv(phi + dy * 0.01, -1.2, 1.4); need = true; }
+    else if (mode === 'paint' && (tool === 'pen' || tool === 'eraser')) {
+      const n = Math.min(40, Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3)));
+      for (let i = 1; i <= n; i++) { const h = pickHit(p.x + dx * i / n, p.y + dy * i / n); if (h) paintAt(h); }
+      refresh();
+    }
+    p.x = e.clientX; p.y = e.clientY;
+  });
+  const up = e => { pts.delete(e.pointerId); if (!pts.size) mode = null; else if (pts.size === 1 && mode === 'pinch') mode = 'orbit'; };
+  cvs.addEventListener('pointerup', up); cvs.addEventListener('pointercancel', up);
+  cvs.addEventListener('wheel', e => { e.preventDefault(); dist = clampv(dist * (1 + e.deltaY * 0.001), 2.2, 9); need = true; }, { passive: false });
+
+  // ---- panel
+  const PAL = ['#000000', '#3b3b3b', '#7f7f7f', '#ffffff', '#c8742d', '#8a5a34', '#f1c7a1', '#4b2b12', '#d33a3a', '#e8892c', '#f2d83c', '#59b52f', '#2a8f8f', '#2f6fd0', '#7b3fc4', '#e060b0'];
+  const pal = $e('v_pal'); PAL.forEach(c => { const d = document.createElement('div'); d.className = 'sw'; d.style.background = c; d.addEventListener('click', () => { color = c; $e('v_col').value = c; }); pal.appendChild(d); });
+  function sync() {
+    el.querySelectorAll('.vtool').forEach(b => b.classList.toggle('on', b.dataset.t === tool));
+    el.querySelectorAll('.vbr').forEach(b => b.classList.toggle('on', +b.dataset.b === brush));
+    el.querySelectorAll('.vly').forEach(b => b.classList.toggle('on', b.dataset.l === layer));
+    $e('v_outer').textContent = 'Outer: ' + (showOuter ? 'On' : 'Off'); $e('v_outer').classList.toggle('on', showOuter);
+    $e('v_mode').textContent = 'Drag: ' + (rotMode ? 'Rotate' : 'Paint'); $e('v_mode').classList.toggle('on', rotMode);
+    $e('v_spin').textContent = 'Spin: ' + (spin ? 'On' : 'Off'); $e('v_spin').classList.toggle('on', spin);
+  }
+  $e('v_col').addEventListener('input', e => { color = e.target.value; });
+  el.querySelectorAll('.vtool').forEach(b => b.addEventListener('click', () => { tool = b.dataset.t; sync(); }));
+  el.querySelectorAll('.vbr').forEach(b => b.addEventListener('click', () => { brush = +b.dataset.b; sync(); }));
+  el.querySelectorAll('.vly').forEach(b => b.addEventListener('click', () => { layer = b.dataset.l; if (layer === 'outer' && !showOuter) { showOuter = true; meshes.forEach(m => { if (m.userData.layer === 1) m.visible = true; }); need = true; } sync(); }));
+  el.querySelectorAll('.vvw').forEach(b => b.addEventListener('click', () => { theta = +b.dataset.a; phi = 0.12; need = true; }));
+  $e('v_outer').addEventListener('click', () => { showOuter = !showOuter; meshes.forEach(m => { if (m.userData.layer === 1) m.visible = showOuter; }); if (!showOuter && layer === 'outer') layer = 'auto'; need = true; sync(); });
+  $e('v_mode').addEventListener('click', () => { rotMode = !rotMode; sync(); });
+  $e('v_spin').addEventListener('click', () => { spin = !spin; sync(); });
+  $e('v_undo').addEventListener('click', () => { const u = undo.pop(); if (u) { wg.putImageData(u, 0, 0); refresh(); } });
+  $e('v_fillall').addEventListener('click', () => { snap(); meshes.forEach(m => { if (m.userData.layer === 0) fillPart(m); }); refresh(); });
+  $e('v_clrout').addEventListener('click', () => { snap(); meshes.forEach(m => { if (m.userData.layer === 1) for (let q = 0; q < 6; q++) { const r = quadRect(m.userData.part, 6 + q); wg.clearRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); } }); refresh(); });
+  $e('v_rs').addEventListener('click', () => { if (!window.__defSkin) return; snap(); wg.clearRect(0, 0, 64, 64); wg.drawImage(window.__defSkin, 0, 0, 64, 64); refresh(); });
+  $e('v_up').addEventListener('click', () => $e('v_file').click());
+  $e('v_file').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { snap(); const c = upgradeLegacySkin(im); wg.clearRect(0, 0, 64, 64); wg.drawImage(c, 0, 0); refresh(); URL.revokeObjectURL(u); toast2('Skin loaded - check it, then Save & Wear', 2.4); };
+    im.onerror = () => { URL.revokeObjectURL(u); toast2('Could not read that image'); };
+    im.src = u; e.target.value = '';
+  });
+  $e('v_dl').addEventListener('click', () => {
+    try { const a = document.createElement('a'); a.href = work.toDataURL('image/png'); a.download = 'skin.png'; document.body.appendChild(a); a.click(); a.remove(); }
+    catch (er) { toast2('Download is not available here'); }
+  });
+  $e('v_2d').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = c.height = 64; c.getContext('2d').drawImage(work, 0, 0); close(); openSkinEditor(c); });
+  const kd = e => { if (e.code === 'Escape') close(); e.stopPropagation(); };
+  const ku = e => e.stopPropagation();
+  window.addEventListener('keydown', kd, true); window.addEventListener('keyup', ku, true);
+  function close() {
+    cancelAnimationFrame(raf); window.removeEventListener('keydown', kd, true); window.removeEventListener('keyup', ku, true); window.removeEventListener('resize', resize);
+    if (ro) ro.disconnect();
+    try { geos.forEach(g => g.dispose()); mat.dispose(); tex.dispose(); R2.dispose(); if (R2.forceContextLoss) R2.forceContextLoss(); } catch (er) { }
+    el.remove(); skinVwEl = null;
+  }
+  $e('v_x').addEventListener('click', close);
+  $e('v_save').addEventListener('click', () => { applySkinCanvas(work, true); close(); toast2('Skin saved - you are wearing it now!', 2.2); });
+  sync();
+}
 function drawDoll() {
   const cv = $('doll'); if (!cv) return;
   const g = cv.getContext('2d');
@@ -6466,7 +6701,7 @@ function invClick(e, right) {
   const t = e.target, q = a => { const el = t.closest('[' + a + ']'); return el ? el.getAttribute(a) : null; };
   if (!t.closest('.invscale') || q('data-x') !== null) { sfx('click'); closeInv(); return; }
   let v;
-  if (q('data-skin') !== null) { sfx('click'); openSkinEditor(); return; }
+  if (q('data-skin') !== null) { sfx('click'); openSkinViewer(); return; }
   if (q('data-recbook') !== null) { survBookOpen = false; sfx('click'); renderInv(); return; }
   if ((v = q('data-view')) !== null) { invView = (invView === v ? 'armor' : v); sfx('click'); renderInv(); return; }
   if ((v = q('data-rail')) !== null) {
@@ -6688,7 +6923,7 @@ let confirmNew = '';
 function newWorld(m, selectedSeed) {
   mode = m;
   setLoad('Building terrain...', 0);
-  $('title').classList.remove('on'); $('wm').classList.remove('on'); state = 'load'; running = false;
+  $('title').classList.remove('on'); $('wm').classList.remove('on'); $('mpm').classList.remove('on'); state = 'load'; running = false;
   setTimeout(() => {
     for (const s of hot) { s.id = 0; s.n = 0; s.d = 0; } for (const s of inv) { s.id = 0; s.n = 0; s.d = 0; } for (const s of cgrid) { s.id = 0; s.n = 0; s.d = 0; } resetStats();
     const _hm = (location.hash || '').match(/seed=(-?\d+)/);
@@ -7015,10 +7250,11 @@ function bindInput() {
   addEventListener('keydown', e => {
     audioInit();
     const activeEl = document.activeElement;
-    if (activeEl && (activeEl.id === 'chatinput' || activeEl.id === 'nm_input' || activeEl.id === 'seed_input' || activeEl.id === 'catq')) {
-      if (e.code === 'Escape') { activeEl.blur(); if (activeEl.id === 'chatinput') netChatClose2(); if (state === 'npcm') closeNpcMenu(); if (state === 'wcs') setState('wm'); }
+    if (activeEl && (activeEl.id === 'chatinput' || activeEl.id === 'nm_input' || activeEl.id === 'seed_input' || activeEl.id === 'mp_seed' || activeEl.id === 'catq')) {
+      if (e.code === 'Escape') { activeEl.blur(); if (activeEl.id === 'chatinput') netChatClose2(); if (state === 'npcm') closeNpcMenu(); if (state === 'wcs') setState('wm'); if (state === 'mpm') setState('title'); }
       else if (e.code === 'Enter' && activeEl.id === 'nm_input') { e.preventDefault(); sendNpcChat(); }
-      else if (e.code === 'Enter' && activeEl.id === 'seed_input') { e.preventDefault(); activeEl.blur(); const st = activeEl.value; enterLandscape(); joinSeedWorld('survival', seedFromText(st)); }
+      else if (e.code === 'Enter' && activeEl.id === 'mp_seed') { e.preventDefault(); activeEl.blur(); mpGo(); }
+      else if (e.code === 'Enter' && activeEl.id === 'seed_input') { e.preventDefault(); activeEl.blur(); startSolo(seedFromText(activeEl.value)); }
       return;
     }
     const c = e.code;
@@ -7135,6 +7371,7 @@ function bindInput() {
   $('bsp').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); if (state !== 'play') return; sprintBtn = !sprintBtn; uiDirty = 1; });
   // Orientation / fullscreen, one tap from inside the game instead of a row in Options.
   $('rotb').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); rotateScreen(); });
+  $('cm').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); if (state === 'play') cycleCam(); });
   $('chb').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audioInit(); sfx('click'); if (state === 'play') { if (CHAT.open) netChatClose2(); else netChatOpen2(); } });
   // ---- jump / fly buttons
   const hold = (el, key, onTap) => {
@@ -7192,10 +7429,7 @@ function bindInput() {
     e.stopPropagation();
     audioInit(); sfx('click'); npcInvGive(+el.dataset.give, 1);
   });
-  tap('p_invite', () => { inviteCopy(); });
   tap('p_back', resume);
-  tap('p_cam', () => { cycleCam(); renderPauseMenu(); });
-  tap('p_emo', () => { resume(); netEmoteOpen(); });
   tap('p_opt', () => openOpts('pause'));
   tap('p_save', () => toast(saveGame() ? 'World saved' : 'Save failed: browser storage unavailable',4));
   tap('p_title', () => {
@@ -7225,15 +7459,11 @@ function bindInput() {
   tap('d_resp', respawn);
   tap('d_title', () => { if (MULTI) { respawn(); return; } resetStats(); teleport(P.spawn[0], P.spawn[1], P.spawn[2]); petReset(); state = 'pause'; saveGame(); setState('title'); });
   tap('t_cont', () => { enterLandscape(); setState('wm'); });
+  tap('t_mp', () => { try { $('mp_seed').value = ''; } catch (e) { } setState('mpm'); });
+  tap('mp_back', () => setState('title'));
+  tap('mp_go', mpGo);
   tap('sh_done', () => openOpts(optsBack));
   $('shl').addEventListener('click', e => { const el = e.target.closest('[data-s]'); if (!el || ghost()) return; sfx('click'); OPT.shader = el.dataset.s; saveOpt(); renderShaderList(); });
-  tap('w_join', () => {
-    const v = ($('w_join_input') || {}).value || '';
-    const parsed = parseInvite(v);
-    if (!parsed) { toast('Paste an invite link or type a seed\nExample: Dragon', 3.5); return; }
-    try { $('w_join_input').value = ''; } catch (e) { }
-    inviteJoin(parsed);
-  });
   tap('w_back', () => setState('title'));
   tap('w_card', () => {
     enterLandscape();
@@ -7241,22 +7471,17 @@ function bindInput() {
     // multiplayer "only worked on new seeds". Join the room for this world's seed too, the
     // same way the seed screen does. The local save is loaded first so the player keeps
     // their builds, then the room reconciles on top of it.
+    try { netReset(NET.token); } catch (e) { }
     const sv = store.get('bc2_world');
     const seed = (sv && Number.isInteger(sv.seed)) ? sv.seed : (SEED | 0);
-    const mode = (sv && sv.mode) || 'survival';
     setState('play');
     if (lockOK) reqLock();
-    try {
-      const label = netSeedTextFor(seed);
-      joinSeedWorld(mode, seed, label);
-    } catch (e) { }
   });
   tap('w_new', () => { if (hasSave && !wConf) { wConf = true; $('w_new').textContent = 'Replace saved world? Tap again'; return; } wConf = false; $('wcs_go').textContent = hasSave ? 'Replace saved world' : 'Create New World'; $('seed_input').value = ''; setState('wcs'); });
   tap('wcs_back', () => setState('wm'));
-  tap('wcs_go', () => { const st = $('seed_input').value; enterLandscape(); joinSeedWorld('survival', seedFromText(st), st.trim() || null); });
-  tap('o_new', () => { if (!newConf) { newConf = true; $('o_new').textContent = 'Tap again: delete world'; return; } newConf = false; $('o_new').textContent = 'New World'; $('wcs_go').textContent = 'Create New World'; $('seed_input').value = ''; setState('wcs'); });
+  tap('wcs_go', () => { startSolo(seedFromText($('seed_input').value)); });
   tap('t_opt', () => openOpts('title'));
-  tap('t_skin', () => openSkinEditor());
+  tap('t_skin', () => openSkinViewer());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       // in a room saveGame() refuses, so the host's builds have to go through netAwaySave
@@ -8680,36 +8905,79 @@ function npcRender(alpha, dt) {
 // origin, so a block change can never bounce around in an infinite loop.
 const others = new Map();
 let online = 1;
-// STUN only tells a peer its own public address. When BOTH players are on a mobile carrier
-// (the usual case here) each one sits behind a symmetric NAT, and no amount of STUN can open
-// a direct path between them - the handshake has nowhere to go and the room silently falls
-// back to "offline host" while both players believe they are online. A TURN relay is the
-// only thing that crosses that case, so PeerJS's own free relay is included, with the UDP
-// and TCP variants, before any direct candidate is tried.
-const NET_ICE = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    {
-      urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'],
-      username: 'peerjs', credential: 'peerjsp'
-    },
-    {
-      urls: ['turn:eu-0.turn.peerjs.com:3478?transport=tcp', 'turn:us-0.turn.peerjs.com:3478?transport=tcp'],
-      username: 'peerjs', credential: 'peerjsp'
-    }
-  ],
-  iceCandidatePoolSize: 4,
-  // a direct path is still preferred; the relay is the fallback, not the default
-  iceTransportPolicy: 'all'
-};
-const NET_OPTS = { debug: 0, config: NET_ICE };
+const NET_CFG = { host: '0.peerjs.com', port: 443, path: '/', key: 'peerjs', secure: true };
+// ---------------------------------------------------------------- ICE / relay
+// Two phones on mobile data are both behind carrier-grade NAT, so no direct path can exist
+// between them: without a working relay the room looks connected and never carries a byte.
+//
+// The relay list below decides whether multiplayer works at all, so it is built at runtime
+// rather than hardcoded. `openrelayproject` / `openrelayproject` is dead - Metered retired the
+// shared static login in 2025 and now answers every Allocate with 400, so a hardcoded copy of
+// it is a silent no-op that reads like a working fallback. Free relays rot; the fix is a list
+// that can be swapped without shipping a new build.
+//
+// To use your own relay (Metered free tier, Cloudflare, self-hosted coturn, ...), set before
+// this script runs:
+//     window.__rolicraftIce = { urls: [...], username: '...', credential: '...' }
+// or a full array of such objects. Failing that, `relay.local.json` next to the page is tried,
+// which is how a self-hosted setup is given to a phone without rebuilding.
+const ICE_RELAY_KEY = 'bc2_ice_relay';
+function iceBaseServers() {
+  return [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] }
+  ];
+}
+function iceMerge(extra) {
+  const base = iceBaseServers();
+  if (!extra) return base;
+  const list = Array.isArray(extra) ? extra : [extra];
+  list.forEach(r => {
+    if (!r || !r.urls) return;
+    // a relay entry without credentials is a STUN server in disguise; keep it only if it says stun:
+    const urls = Array.isArray(r.urls) ? r.urls : [r.urls];
+    const isTurn = urls.some(u => /^turns?:/i.test(String(u)));
+    if (isTurn && (!r.username || !r.credential)) return;
+    base.push({ urls: r.urls, username: r.username, credential: r.credential });
+  });
+  return base;
+}
+function iceConfigFromStorage() {
+  try { const v = store.get(ICE_RELAY_KEY); if (v) return v; } catch (e) { }
+  try { if (window.__rolicraftIce) return window.__rolicraftIce; } catch (e) { }
+  return null;
+}
+let NET_ICE_SERVERS = iceMerge(iceConfigFromStorage());
+// A relay file is fetched once, before the first room is joined, so a hater network can still
+// be handled without a rebuild. Failure is silent: STUN alone still works on the same Wi-Fi.
+let iceReady = null;
+function iceEnsureLoaded() {
+  if (iceReady) return iceReady;
+  iceReady = fetch('relay.local.json', { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => { if (j) { NET_ICE_SERVERS = iceMerge(j); updateIceDebug(); } })
+    .catch(() => 0);
+  return iceReady;
+}
+function updateIceDebug() {
+  try {
+    if (!window.__dbg) return;
+    const turnCount = NET_ICE_SERVERS.filter(s => String(s.urls).indexOf('turn') >= 0).length;
+    window.__dbg.ice = { servers: NET_ICE_SERVERS.length, relays: turnCount };
+  } catch (e) { }
+}
+// Built on each attempt, not once at parse time: the relay list may arrive from
+// relay.local.json a moment after boot.
+function netPeerOpts() {
+  return { debug: 0, config: { iceCandidatePoolSize: 4, iceServers: NET_ICE_SERVERS } };
+}
+const NET_MAX_PLAYERS = 8;           // host + 7 guests: the host relays everything, so the room size is capped
+const NET_DEAD_MS = 20000;           // a link that stays silent this long is dead (sleeping phone, lost wifi)
 const NET = {
   token: 0, role: '', seed: 0, mode: 'survival', joinNonce: '', code: '',
   peer: null, hostConn: null, hostId: '', conns: new Map(),
   ready: false, syncing: false, resyncT: 0, retryT: 0, syncEdits: [], lastPos: 0, statusT: 0,
-  pendingB: [], remoteCount: 1, stT: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null,
-  sawHostSignal: false
+  iceState: '', relayHinted: false,
+  pendingB: [], remoteCount: 1, stT: 0, migrating: false, migTries: 0, hostLast: 0, pingT: 0, reqT: 0, reqN: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null
 };
 function netStatus(text, on) {
   const el = $('net-status'); if (!el) return;
@@ -8779,7 +9047,7 @@ function netReset(token) {
   netDropPeer();
   NET.role = ''; NET.seed = 0; NET.joinNonce = ''; NET.code = ''; NET.hostConn = null; NET.hostId = '';
   NET.conns.clear(); NET.token++; NET.ready = false; NET.syncing = false; NET.resyncT = 0; NET.retryT = 0; NET.remoteCount = 1;
-  NET.syncEdits = []; NET.pendingB = []; NET.hostTries = 0; NET.clientTries = 0; NET.sawHostSignal = false;
+  NET.syncEdits = []; NET.pendingB = []; NET.hostTries = 0; NET.clientTries = 0; NET.iceState = ''; NET.relayHinted = false; NET.migrating = false; NET.migTries = 0; NET.reqN = 0;
   if (NET.hostRetryTimer) { clearTimeout(NET.hostRetryTimer); NET.hostRetryTimer = null; }
   WS = null; MULTI = false; online = 1;
   netClearRemotes();
@@ -8795,6 +9063,7 @@ function netJoin(mode, seedText, label) {
   NET.code = netRoomCode(NET.seed) || 'random';
   NET.joinNonce = 'n' + Math.random().toString(36).slice(2, 9);
   setLoad('Connecting to Seed ' + NET.seed + '...', 0.03);
+
   netStatus('Room: ' + NET.code + ' · Connecting...', true);
   if (typeof Peer !== 'function') {
     netStatus('Room: ' + NET.code + ' · Loading PeerJS...', true);
@@ -8804,6 +9073,19 @@ function netJoin(mode, seedText, label) {
   netTryHost(token);
 }
 function joinSeedWorld(mode, seed, label) { netJoin(mode, seed, label); }   // old name used by the seed screen
+// Multiplayer: everybody who types the same seed lands in the same room and the same world
+function mpGo() {
+  const st = (($('mp_seed') || {}).value || '').trim();
+  if (!st) { toast('Enter a seed', 2.5); return; }
+  enterLandscape();
+  joinSeedWorld('survival', seedFromText(st), st);
+}
+// Singleplayer: a plain offline world, no room
+function startSolo(seed, label) {
+  try { netReset(NET.token); } catch (e) { }
+  enterLandscape();
+  newWorld('survival', seed);
+}
 
 // ---------------------------------------------------------------- invite links
 // A link carries the seed text so the friend lands in exactly the same room:
@@ -8917,7 +9199,7 @@ function netTryHost(token) {
   const id = netRoomId(NET.seed);
   NET.hostId = id;
   let peer;
-  try { peer = new Peer(id, NET_OPTS); } catch (e) { netFail('PeerJS could not start'); return; }
+  try { peer = new Peer(id, netPeerOpts()); } catch (e) { netFail('PeerJS could not start'); return; }
   NET.peer = peer;
   let decided = false;
   const decide = (fn) => { if (decided || token !== NET.token) return; decided = true; clearTimeout(tm); fn(); };
@@ -8959,7 +9241,7 @@ function netTryHostSocketToken(token) {
   if (token !== NET.token) return;
   const id = netRoomId(NET.seed);
   let peer;
-  try { peer = new Peer(id + '-' + Math.random().toString(36).slice(2, 6), NET_OPTS); } catch (e) { netFallbackHost('PeerJS could not start'); return; }
+  try { peer = new Peer(id + '-' + Math.random().toString(36).slice(2, 6), netPeerOpts()); } catch (e) { netFallbackHost('PeerJS could not start'); return; }
   NET.peer = peer;
   const tm = setTimeout(() => netFallbackHost('PeerJS connection timed out'), 15000);
   peer.on('open', () => { clearTimeout(tm); if (token !== NET.token) return; netBecomeHost(token); });
@@ -8992,7 +9274,7 @@ function netTryHostAgain(token) {
   if (token !== NET.token || NET.role !== 'host') return;
   const id = netRoomId(NET.seed);
   let peer;
-  try { peer = new Peer(id, NET_OPTS); } catch (e) { return; }
+  try { peer = new Peer(id, netPeerOpts()); } catch (e) { return; }
   NET.peer = peer;
   peer.on('open', () => {
     if (token !== NET.token) { try { peer.destroy(); } catch (e) { } return; }
@@ -9012,7 +9294,7 @@ function netTryHostAgain(token) {
 }
 function netBecomeHost(token) {
   if (token !== NET.token) return;
-  NET.role = 'host';
+  NET.role = 'host'; NET.migrating = false;
   NET.hostId = netRoomId(NET.seed);
   NET.peer.on('disconnected', () => { try { NET.peer.reconnect(); } catch (e) { } });
   netStartWorld();
@@ -9022,62 +9304,84 @@ function netStartClient(token) {
   if (token !== NET.token) return;
   const id = netRoomId(NET.seed);
   let peer;
-  try { peer = new Peer(undefined, NET_OPTS); } catch (e) { netFail('PeerJS could not start'); return; }
+  try { peer = new Peer(undefined, netPeerOpts()); } catch (e) { netFail('PeerJS could not start'); return; }
   NET.peer = peer;
   try { const t = NET.deadPeer && NET.deadPeer.socket && NET.deadPeer.socket._socket; if (t && t.readyState === 1) t.close(); } catch (e) { }
   NET.deadPeer = null;
   netClearRemotes();
   NET.hostId = id;
-  // A relay-less peer behind a symmetric NAT fails here, and the old 30 s silence made it
-  // look like the game simply did not bother. Report the two paths separately so the player
-  // (and the console) can tell "the room has no host" from "we found the host but could not
-  // open a data path to it".
-  const tm = setTimeout(() => {
-    if (token !== NET.token || (NET.hostConn && NET.hostConn.open)) return;
-    const sawHost = !!NET.sawHostSignal;
-    netFail(sawHost
-      ? 'Found the host of Seed ' + NET.seed + ' but no data path opened (both sides are behind a strict network). Try mobile data or a different Wi-Fi.'
-      : 'No host answered for Seed ' + NET.seed + '. Ask your friend to open the same seed first, then join again.');
-  }, 30000);
+  const tm = setTimeout(() => { if (token === NET.token && !(NET.hostConn && NET.hostConn.open)) netFail('Could not reach the host of Seed ' + NET.seed + ' (timed out)'); }, 30000);
   peer.on('open', () => {
     if (token !== NET.token) return;
     let conn;
     try { conn = peer.connect(id, { reliable: true, serialization: 'json' }); } catch (e) { netFail('Could not connect to the seed host'); return; }
-    // a data connection object exists even when the host is unreachable; watch its ICE state
-    // so the timeout above can tell the two failures apart
-    try {
-      const pc = conn.peerConnection;
-      if (pc) pc.addEventListener('iceconnectionstatechange', () => {
-        if (!pc || !pc.iceConnectionState) return;
-        if (pc.iceConnectionState === 'checking' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') NET.sawHostSignal = true;
-        if (pc.iceConnectionState === 'failed') NET.sawHostSignal = false;
-      });
-    } catch (e) { }
     NET.hostConn = conn;
     conn.on('open', () => {
       clearTimeout(tm);
       if (token !== NET.token) { try { conn.close(); } catch (e) { } return; }
       netBecomeClient(conn, token);
     });
+    // Watch the actual transport. An unreachable relay - which is what a retired static
+    // TURN login amounts to - leaves ICE in 'checking' forever: no error event, no close,
+    // just a room that never carries anything. Naming that state is the difference between
+    // "multiplayer is broken" and "your network needs a relay".
+    try {
+      const pc = conn.peerConnection;
+      if (pc && pc.addEventListener) pc.addEventListener('iceconnectionstatechange', () => {
+        const st = pc.iceConnectionState;
+        NET.iceState = st;
+        if (st === 'failed') netRelayHint();
+      });
+    } catch (e) { }
     conn.on('data', d => netClientData(d, token));
-    conn.on('close', () => { if (token === NET.token) netHostGone(); });
-    conn.on('error', e => { console.warn('Host connection error:', e); });
+    conn.on('close', () => { if (token === NET.token && NET.hostConn === conn && NET.role === 'client') netHostGone(); });
+    conn.on('error', e => {
+      console.warn('Host connection error:', e);
+      if (e && e.type === 'peer-unavailable') netRetryClient(token, peer, conn, tm, 'The host of Seed ' + NET.seed + ' is not reachable yet');
+    });
   });
   peer.on('error', e => {
     if (token !== NET.token || NET.peer !== peer) return;
-    if (e && e.type === 'peer-unavailable') { clearTimeout(tm); netFail('The host of Seed ' + NET.seed + ' went offline'); }
+    if (e && e.type === 'peer-unavailable') netRetryClient(token, peer, NET.hostConn, tm, 'Could not reach the host of Seed ' + NET.seed);
     else if (e && (e.type === 'network' || e.type === 'socket-error' || e.type === 'server-error' || e.type === 'socket-closed')) {
       if (NET.hostConn && NET.hostConn.open) return;          // already connected: ignore signalling noise
-      NET.clientTries = (NET.clientTries || 0) + 1;
-      if (NET.clientTries <= 2) { setTimeout(() => { if (token === NET.token && !NET.role) netStartClient(token); }, 1200); return; }
-      clearTimeout(tm); netFail((e && e.message) || 'PeerJS error');
+      netRetryClient(token, peer, NET.hostConn, tm, (e && e.message) || 'PeerJS error');
     }
     else if (!(NET.hostConn && NET.hostConn.open)) { clearTimeout(tm); netFail((e && e.message) || 'PeerJS error'); }
   });
   peer.on('disconnected', () => { if (token === NET.token) { try { peer.reconnect(); } catch (e) { } } });
 }
+// ICE never left 'checking' and there is no usable relay -> that is a network problem the
+// player can act on, not a bug in the game. Say it once per attempt, in the status line where
+// the room details already live.
+function netRelayHint() {
+  if (NET.relayHinted) return;
+  NET.relayHinted = true;
+  const relays = NET_ICE_SERVERS.filter(sv => String(sv.urls).indexOf('turn') >= 0).length;
+  const msg = relays
+    ? 'Could not open a path to the host even over the relay. Try mobile data or another Wi-Fi.'
+    : 'No relay is configured, and your network needs one (both players are behind carrier NAT).';
+  try { toast(msg, 7); } catch (e) { }
+  try { netStatus('Room: ' + NET.code + ' · ' + msg, true); } catch (e) { }
+  console.warn('Multiplayer: ICE stuck', NET.iceState, 'relays:', relays);
+}
+function netRetryClient(token, peer, conn, tm, reason) {
+  if (token !== NET.token || NET.peer !== peer || NET.role) return;
+  clearTimeout(tm);
+  if (NET.clientTries >= 4) { netFail(reason); return; }
+  NET.clientTries++;
+  const attempt = NET.clientTries;
+  netStatus('Room: ' + NET.code + ' · Host not ready, retrying (' + attempt + '/4)...', true);
+  if (NET.hostConn === conn) NET.hostConn = null;
+  try { if (conn) conn.close(); } catch (e) { }
+  NET.peer = null;
+  try { peer.destroy(); } catch (e) { }
+  setTimeout(() => {
+    if (token === NET.token && !NET.role) netStartClient(token);
+  }, Math.min(800 * attempt, 3200));
+}
 function netBecomeClient(conn, token) {
-  NET.role = 'client';
+  NET.role = 'client'; NET.migrating = false; NET.hostLast = performance.now(); NET.reqT = performance.now(); NET.reqN = 0;
   NET.hostConn = conn;
   NET.syncing = false;
   NET.ready = false;
@@ -9111,7 +9415,9 @@ function netHostAccept(conn, token) {
   const join = () => {
     if (joined) return;
     if (token !== NET.token || NET.role !== 'host') { try { conn.close(); } catch (e) { } return; }
+    if (NET.conns.size + 1 >= NET_MAX_PLAYERS) { try { conn.send({ t: 'full' }); } catch (e) { } setTimeout(() => { try { conn.close(); } catch (e) { } }, 400); return; }
     joined = true;
+    conn._last = performance.now(); conn._bk = 200; conn._bkT = conn._last; conn._lp = 0; conn._lc = 0;
     NET.conns.set(conn.peer, conn);
     online = NET.conns.size + 1;
     conn.on('data', d => { try { netHostData(conn, d, token); } catch (err) { console.warn('Guest message dropped:', err); } });
@@ -9147,10 +9453,20 @@ function netSendAll(m, except) {
     if (conn.open) { try { conn.send(m); } catch (e) { } }
   });
 }
+// token bucket per guest: a modified client cannot flood the host with block changes
+function netAllowBlock(conn) {
+  const now = performance.now();
+  conn._bk = Math.min(200, (conn._bk == null ? 200 : conn._bk) + (now - (conn._bkT || now)) * 0.08); conn._bkT = now;   // 80 blocks per second, burst 200
+  if (conn._bk < 1) return false; conn._bk--; return true;
+}
 function netHostData(conn, d, token) {
-  if (token !== NET.token || NET.role !== 'host' || !d) return;
+  if (token !== NET.token || NET.role !== 'host' || !d || typeof d !== 'object') return;
   const t = d.t;
-  if (t === 'p') {                                 // movement: validate, then relay to everybody else
+  conn._last = performance.now();
+  if (t === 'ping') { try { conn.send({ t: 'pong' }); } catch (e) { } return; }
+  if (t === 'p') {
+    if (conn._last - (conn._lp || 0) < 40) return;      // at most 25 position packets per second per guest
+    conn._lp = conn._last;                                 // movement: validate, then relay to everybody else
     const m = { t: 'p', id: conn.peer, x: +d.x, y: +d.y, z: +d.z, yaw: +d.yaw, s: d.s ? 1 : 0, hy: +d.hy, pt: +d.pt, sw: +d.sw | 0, it: +d.it | 0 };
     if (![m.x, m.y, m.z, m.yaw].every(Number.isFinite)) return;
     netApply(m);
@@ -9158,9 +9474,12 @@ function netHostData(conn, d, token) {
   } else if (t === 'b') {                          // block change: apply here first (it becomes authoritative)
     const x = d.x | 0, y = d.y | 0, z = d.z | 0, v = d.v | 0;
     if (y < 0 || y >= 256 || v < 0 || v > 255 || Math.abs(x) > 1000000 || Math.abs(z) > 1000000) return;
+    if (!netAllowBlock(conn)) return;
     const changed = netApplyBlock(x, y, z, v);
     if (changed) netSendAll({ t: 'b', x: x, y: y, z: z, v: v }, conn.peer);
   } else if (t === 'chat') {
+    if (conn._last - (conn._lc || 0) < 400) return;     // chat flood guard
+    conn._lc = conn._last;
     const tx = String(d.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
     if (!tx) return;
     const who = String(d.name || 'Guest').slice(0, 16);
@@ -9212,7 +9531,10 @@ function netWorldReady() {
 // ---------------------------------------------------------------- client side
 function netClientData(d, token) {
   if (!d || token !== NET.token || NET.role !== 'client') return;
+  NET.hostLast = performance.now();
   const t = d.t;
+  if (t === 'pong') return;
+  if (t === 'full') { netFail('Room is full (' + NET_MAX_PLAYERS + ' players)'); return; }
   if (t === 'sync') {
     if (d.a === 'start') { NET.syncEdits = []; NET.syncing = true; return; }
     if (d.a === 'x' && Array.isArray(d.b)) {
@@ -9227,7 +9549,7 @@ function netClientData(d, token) {
     return;
   }
   if (t === 'b') { netApplyBlock(d.x | 0, d.y | 0, d.z | 0, d.v | 0); return; }
-  if (t === 'st') { const n = d.n | 0; if (n > 0 && n < 1000) NET.remoteCount = n; netStatusTick(); return; }
+  if (t === 'st') { const n = d.n | 0; if (n > 0 && n < 1000) NET.remoteCount = n; if (typeof d.time === 'number' && isFinite(d.time) && NET.ready) { try { dayTime = d.time; } catch (e) { } } netStatusTick(); return; }
   if (t === 'chat') {
     const who = String(d.name || 'Host').slice(0, 16), tx = String(d.text || '').slice(0, 120);
     netChatLine(who, tx);
@@ -9260,15 +9582,31 @@ function netFinishSync(d, token) {
   NET.syncing = true;
   newWorld(NET.mode === 'creative' ? 'creative' : 'survival', seed);
 }
+// The host left or went silent. Nobody is stranded: every guest already holds the full world, so they race to
+// claim the room id. The winner becomes the new host, everybody else reconnects to it as a guest.
 function netHostGone() {
-  NET.ready = false;
-  WS = null;
+  if (NET.migrating || !NET.role) return;
+  NET.migrating = true; NET.migTries = 0;
+  NET.ready = false; NET.syncing = false; NET.hostLast = 0; NET.reqN = 0;
+  const token = NET.token, old = NET.hostConn;
+  NET.hostConn = null; NET.role = '';
+  try { if (old) old.close(); } catch (e) { }
+  netDropPeer();
   netClearRemotes();
-  netStatus('Room: ' + NET.code + ' · Seed ' + NET.seed + ' · Host disconnected - play continues offline', true);
-  toast('The host left the world. You are now playing Seed ' + NET.seed + ' solo.\nTap Create New World with the same seed to host it yourself.', 7);
-  MULTI = true;                     // keep playing the same world, just without sync
+  WS = null; MULTI = true;
+  netStatus('Room: ' + NET.code + ' · Seed ' + NET.seed + ' · Host left - reconnecting...', true);
+  toast('The host left. Reconnecting to Seed ' + NET.seed + '...', 3);
+  NET.hostTries = 0; NET.clientTries = 0;
+  setTimeout(() => { if (token === NET.token && !NET.role) netTryHost(token); }, 400 + Math.random() * 1600);
 }
 function netFail(reason) {
+  if (NET.migrating && NET.migTries < 6) {       // still looking for the new host: try again before giving up
+    NET.migTries++;
+    const token = NET.token;
+    netDropPeer(); NET.role = ''; NET.hostConn = null; NET.hostTries = 0; NET.clientTries = 0;
+    setTimeout(() => { if (token === NET.token && !NET.role) netTryHost(token); }, 1000 + Math.random() * 2000);
+    return;
+  }
   const seed = NET.seed, mode = NET.mode;
   const already = !!(W && !loading && typeof SEED !== 'undefined' && SEED === (seed | 0));
   netReset(NET.token);
@@ -9306,7 +9644,7 @@ function netApply(m) {
   if (m.id === netSelfId()) return;
   let o = others.get(m.id);
   if (!o) {
-    o = { rig: null, name: String(m.id).slice(0, 10), x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, ts: 0, hy: 0, thy: 0, pt: 0, tpt: 0, sn: 0, limb: 0, amt: 0, sw: 0, swN: 0, it: 0, age: Math.random() * 100, init: false, moveK: 0 };
+    o = { rig: null, name: String(m.id).slice(0, 10), x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, ts: 0, hy: 0, thy: 0, pt: 0, tpt: 0, sn: 0, limb: 0, amt: 0, sw: 0, swN: 0, it: 0, age: Math.random() * 100, init: false, moveK: 0, id: m.id };
     others.set(m.id, o);
     if (typeof makeRig === 'function') { o.rig = makeRig(); o.label = netNameLabel(o); }
     if (!o.rig) { others.delete(m.id); return; }   // world not built yet; the next packet will add them
@@ -9519,7 +9857,15 @@ function netTick() {
   // host: keep every guest up to date about who is online (also proves the link is alive)
   if (NET.role === 'host' && t - (NET.stT || 0) > 1500) {
     NET.stT = t;
-    netSendAll({ t: 'st', n: netOnlineCount(), seed: NET.seed });
+    netSendAll({ t: 'st', n: netOnlineCount(), seed: NET.seed, time: +dayTime.toFixed(3) });
+    NET.conns.forEach((c, id) => { if (t - (c._last || t) > NET_DEAD_MS) { try { c.close(); } catch (e) { } netHostDrop(id, NET.token); } });   // silent guest = gone
+  }
+  if (NET.role === 'client' && NET.hostConn && NET.hostConn.open) {
+    if (t - NET.pingT > 3000) { NET.pingT = t; try { NET.hostConn.send({ t: 'ping' }); } catch (e) { } }
+    if (!NET.hostLast) NET.hostLast = t;
+    if (t - NET.hostLast > NET_DEAD_MS) { NET.hostLast = 0; try { NET.hostConn.close(); } catch (e) { } netHostGone(); return; }   // host went silent
+    // the world snapshot never arrived: ask again a few times
+    if (!NET.ready && !NET.syncing && !loading && t - NET.reqT > 8000) { NET.reqT = t; if (++NET.reqN <= 5) { try { NET.hostConn.send({ t: 'reqsync' }); } catch (e) { } } else netFail('Host did not send the world'); }
   }
 }
 function netFrame(dt) {
@@ -9558,7 +9904,7 @@ function netFrame(dt) {
     placeShadow(o.rig.shadow, o.x, o.y, o.z, true);
     netBubbleExpire(o, nowMs);
     // guests that went silent for 20 s are removed from the scene
-    if (nowMs - (o.lastSeen || nowMs) > 20000) { netPeerLeave(o.rig.g.userData.peerId || ''); }
+    if (nowMs - (o.lastSeen || nowMs) > 20000) { netPeerLeave(o.id); }
   });
 }
 function netSelfId() { try { const p = NET.peer; return (p && p.id) ? p.id : (NET.hostId || '0'); } catch (e) { return NET.hostId || '0'; } }
@@ -9693,6 +10039,7 @@ function frame(now) {
     if (ok >= need) {
       loading = false; hideLoad();
       if (typeof netWorldReady === 'function') netWorldReady();
+      if (NET.role === 'client' && NET.syncing) { NET.syncing = false; NET.ready = true; NET.lastPos = 0; netStatusShow(''); }   // the host's world finished building: start sending our position
       // never start inside a block (terrain could differ from an old save)
       let g = 0; while (!boxFree(P.x, P.y, P.z, P.h) && g++ < 120) P.y += 1; P.py = P.y;
       if (npc.ready) { let ng = 0; while (!npcCanStand(npc.x, npc.y, npc.z) && ng++ < 20) npc.y += 1; npc.py = npc.y; }

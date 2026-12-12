@@ -18,7 +18,6 @@ const ok = (name, cond, detail) => {
   else { failures++; console.log('  FAIL  ' + name + (detail ? '  <- ' + detail : '')); }
 };
 const group = name => console.log('\n' + name);
-const icount = (str, re) => (str.match(re) || []).length;
 
 /* ------------------------------------------------------------------ structure */
 group('page structure');
@@ -67,10 +66,14 @@ ok('pagehide saves a room world',
 /* a failed room must never rebuild the world under the player */
 ok('netFail keeps an already-built world',
   /function netFail\([\s\S]{0,900}?already[\s\S]{0,400}?if \(already\)/.test(html));
+ok('guest retries when a host is still claiming the room',
+  /function netRetryClient\([\s\S]{0,900}?NET\.clientTries >= 4[\s\S]{0,500}?netStartClient\(token\)/.test(html) &&
+  /peer-unavailable'\) netRetryClient/.test(html));
 
 /* ------------------------------------------------------------------ saved worlds + rooms */
 group('saved worlds can be played with friends');
-ok('My World joins a room', /tap\('w_card'[\s\S]{0,900}?joinSeedWorld\(/.test(html));
+ok('My World restores the local save and resets the room session',
+  /tap\('w_card'[\s\S]{0,900}?netReset\(NET\.token\)[\s\S]{0,300}?store\.get\('bc2_world'\)[\s\S]{0,300}?setState\('play'\)/.test(html));
 ok('netStartWorld keeps an existing world',
   /function netStartWorld\(\)[\s\S]{0,500}?SEED === NET\.seed[\s\S]{0,300}?netWorldReady\(\)/.test(html));
 ok('newWorld restores the matching save',
@@ -140,8 +143,8 @@ group('the options screen stays as designed');
   ok('no Force Update button in Options', !/id="o_upd"/.test(screen));
   ok('no build label under the buttons', !/id="o_build"/.test(screen));
   const ids = [...screen.matchAll(/id="([^"]+)"/g)].map(m => m[1]);
-  ok('Options keeps only the real settings and New World / Done',
-    ['opts', 'o_new', 'o_done'].every(i => ids.includes(i)), ids.join(','));
+  ok('Options keeps the real settings and Done',
+    ['opts', 'o_done'].every(i => ids.includes(i)) && !ids.includes('o_new'), ids.join(','));
   ok('no Import / Export Save rows in Options',
     !/t_import|t_export/.test(screen));
   const optdef = html.slice(html.indexOf('const OPTDEF'), html.indexOf('const isFS ='));
@@ -177,35 +180,48 @@ group('textures and screen orientation');
   ok('one orientation button lives on the HUD',
     /class="tb" id="rotb"/.test(html) && /\$\('rotb'\)\.addEventListener/.test(html)
     && /function rotateScreen\(\)/.test(html));
-  // A phone HUD had five icons in the top row. Two is the point: the game itself, and the way
-  // out. Camera mode and emotes moved into the pause menu, where they are read as words.
+  // The refreshed HUD exposes rotate, camera, chat and pause as direct controls.
   const top = html.slice(html.indexOf('id="topbtn"'), html.indexOf('</div></div>', html.indexOf('id="topbtn"')));
   const tbIds = [...top.matchAll(/class="tb" id="(\w+)"/g)].map(m => m[1]);
-  ok('HUD top row is rotate + chat + pause', tbIds.join(',') === 'rotb,chb,pz', tbIds.join(','));
-  ok('camera and emotes are in the pause menu',
-    /id="p_cam"/.test(html) && /id="p_emo"/.test(html) && /function renderPauseMenu\(\)/.test(html));
-  ok('the removed HUD icons leave no dead handlers',
-    !/\$\('cm'\)|\$\('emo'\)/.test(html));
+  ok('HUD top row is rotate + camera + chat + pause',
+    tbIds.join(',') === 'rotb,cm,chb,pz', tbIds.join(','));
+  ok('camera and emotes have active controls',
+    /\$\('cm'\)\.addEventListener\('pointerdown'[\s\S]{0,180}?cycleCam\(\)/.test(html)
+    && /c === 'KeyY'[\s\S]{0,100}?netEmoteOpen\(\)/.test(html));
+  ok('pause menu exposes options, save and quit',
+    ['p_opt', 'p_save', 'p_title'].every(id => new RegExp('id="' + id + '"').test(html)));
 }
 
-/* ------------------------------------------------------------------ multiplayer */
-group('two players behind carrier NATs can actually reach each other');
+/* ------------------------------------------------------------------ multiplayer relay */
+group('a room can carry data between two phones on mobile data');
 {
-  // This is the bug that made "join the same seed" do nothing in the field: the ICE config
-  // offered STUN servers only. STUN discovers your own public address; it cannot open a path
-  // between two symmetric NATs, which is what two phones on mobile data look like. The room
-  // then quietly became an "offline host" on both sides, each showing one player online.
-  const ice = html.slice(html.indexOf('const NET_ICE'), html.indexOf('const NET ='));
-  ok('a TURN relay is configured, not just STUN',
-    /turn:/.test(ice) && icount(ice, /turn:/g) >= 2, 'turn entries: ' + icount(ice, /turn:/g));
-  ok('relay credentials are present', /username:/.test(ice) && /credential:/.test(ice));
-  ok('the relay has a TCP variant for networks that block UDP',
-    /transport=tcp/.test(ice));
-  ok('Peer is actually given that ICE config',
-    /const NET_OPTS = \{ debug: 0, config: NET_ICE \}/.test(html));
-  ok('failure explains which half broke, not a bare timeout',
-    /sawHostSignal/.test(html) && /both sides are behind a strict network/.test(html));
+  // Two players on mobile data are both behind carrier-grade NAT: no direct path can exist
+  // between them, so the relay list decides whether multiplayer works at all.
+  //
+  // This bit us for real. The config used to pin `openrelayproject/openrelayproject` on
+  // openrelay.metered.ca, and Metered retired that shared static login: every Allocate now
+  // answers 400. ICE then sits in 'checking' forever with no error event, which reads as
+  // "multiplayer is broken" and nothing else. A hardcoded free relay is a trap, so the list
+  // is now built at runtime and can be replaced without shipping a new build.
+  const ice = html.slice(html.indexOf('function iceBaseServers'), html.indexOf('const NET_MAX_PLAYERS'));
+  ok('the relay list is runtime-built, not one dead hardcoded login',
+    /function iceMerge/.test(html) && /function iceEnsureLoaded/.test(html) && /NET_ICE_SERVERS/.test(html));
+  ok('a dead shared login is called out as dead',
+    /retired the/ .test(ice) || /openrelayproject.*dead|dead.*openrelayproject/i.test(html));
+  ok('relay credentials can be supplied without a rebuild',
+    /window\.__rolicraftIce/.test(html) && /relay\.local\.json/.test(html) && /bc2_ice_relay/.test(html));
+  ok('the peer config is rebuilt per attempt so a late relay file still lands',
+    /function netPeerOpts\(\)/.test(html) && !/new Peer\([^)]*NET_OPTS\)/.test(html));
+  ok('a relay entry without credentials cannot masquerade as a relay',
+    /isTurn && \(!r\.username \|\| !r\.credential\)\) return/.test(html));
+  // The failure must be nameable. An unreachable relay leaves ICE in 'checking' forever with
+  // no error, so the guest watches the real transport state and says so once.
+  ok('the guest watches the transport, not just the socket',
+    /iceconnectionstatechange/.test(html) && /NET\.iceState/.test(html));
+  ok('a missing or unreachable relay is explained, not swallowed',
+    /function netRelayHint\(\)/.test(html) && /carrier NAT/.test(html) && /even over the relay/.test(html));
 }
+
 /* ------------------------------------------------------------------ player avatars */
 group('the player is drawn once');
 {
