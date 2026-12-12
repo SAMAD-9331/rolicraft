@@ -43,6 +43,28 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### Saved worlds are online too
+
+Tapping **Play** on a saved world reopened it with `netReset()` and **no room**. The world loaded,
+so it looked fine — but the HUD said `not in a room` and a friend typing the same seed found
+nobody. Meanwhile the invite banner promised "they land in the same world", which was not true.
+
+Now:
+
+- a saved world opens **as a room**, exactly like a newly created one, so its seed is a password
+  for saved worlds too
+- **Public: OFF** is still a genuinely offline world (`startOffline()`), which is the whole point
+  of the switch. `startSolo()` now joins a room, so the offline path needed its own function or
+  the switch silently stopped working
+- the invite banner only appears when a room **really exists**
+  (`netSessionActive() || peer.open || conns.size > 0`), so it can never promise a world nobody
+  can reach
+
+Verified end to end: build 6 blocks in `Saved`, quit, reopen with Play — the world came back as
+`role host, code "saved"` with its 6 blocks, and a second browser that typed `Saved` joined it
+(`role client, hostConn true, Online: 2 Players`). With **Public: OFF**, `role` is empty and the
+invite banner does not appear.
+
 ### Nothing in the HUD overlaps anything else
 
 On a phone the HUD text ran **under** the three centre icons, and its second line repeated the

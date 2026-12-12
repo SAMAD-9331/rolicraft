@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-hud-clean">
+<meta name="rolicraft-build" content="2026-12-12-saved-online">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -9313,16 +9313,23 @@ function playFromMenu() {
   const recent = worldList()[0];
   const sv = recent ? worldLoad(recent.seed) : null;
   const savedSeed = (sv && Number.isInteger(sv.seed)) ? sv.seed : null;
-  // A private world the player built earlier: open it as itself, or it looks wiped.
+  const offline = !publicOn();            // "Public: OFF" means: same world, nobody else in it
+  // A saved world opens AS ITSELF - and, unless the player switched Public off, it opens as a
+  // room too. Skipping the room here was why "saved worlds look offline": the world loaded, but
+  // netReset() had dropped the room, so the HUD said "not in a room" and a friend typing the
+  // same seed never found it. The seed is the room password for saved worlds just as much as
+  // for new ones.
   if (savedSeed != null && savedSeed !== PUBLIC_SEED) {
-    enterLandscape();
-    try { netReset(NET.token); } catch (e) { }
-    setState('play');
-    if (lockOK) reqLock();
+    if (offline) {
+      enterLandscape();
+      startOffline(savedSeed, worldNameOf(savedSeed));
+      return;
+    }
+    startWorldRoom(savedSeed, worldNameOf(savedSeed));
     return;
   }
-  if (publicOn()) { startPublic(); return; }
-  startSolo(PUBLIC_SEED);                                 // same terrain, no room
+  if (!offline) { startPublic(); return; }
+  startOffline(PUBLIC_SEED, 'Public World');              // same terrain, no room
 }
 function netRoomIdFromText(text) {
   // A room is always addressed by its canonical numeric seed: "Dragon", "dragon" and
@@ -9457,6 +9464,15 @@ function startWorldRoom(seed, label) {
 }
 // Kept as the name the older call sites use; a world is a room now.
 function startSolo(seed, label) { startWorldRoom(seed, label); }
+// A world with NO room at all: this is what "Public: OFF" means, and it must not open a peer,
+// claim a room id or offer an invite. It used to be startSolo(), but startSolo() now joins a
+// room (that is what made saved worlds reachable), so the offline path needs its own name or
+// the switch silently stops working.
+function startOffline(seed, label) {
+  try { netReset(NET.token); } catch (e) { }
+  enterLandscape();
+  newWorld('survival', seed, label);
+}
 // A world's name must reach the room too: the seed screen's label is what the world list shows,
 // and a world created by tapping Play has no label at all.
 function startSoloNamed(seed, label) {
@@ -9910,7 +9926,17 @@ function netSnapshot(conn) {
 }
 function netWorldReady() {
   if (NET.role !== 'host') return;
-  try { setTimeout(() => { try { if (NET.role === 'host' && netOnlineCount() === 1) inviteBanner(); } catch (e) { } }, 1200); } catch (e) { }
+  // Only offer an invite when there is a room to invite somebody INTO. A banner that says
+  // "they land in this same world" over a world nobody can reach is a lie the player will
+  // discover the hard way.
+  try {
+    setTimeout(() => {
+      try {
+        const live = netSessionActive() || (NET.peer && NET.peer.open) || NET.conns.size > 0;
+        if (NET.role === 'host' && live && netOnlineCount() === 1) inviteBanner();
+      } catch (e) { }
+    }, 1200);
+  } catch (e) { }
   NET.ready = true;
   NET.lastPos = 0;                       // the host also starts streaming its own position
   netStatusShow('');
