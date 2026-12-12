@@ -95,12 +95,29 @@ with `Y` on a keyboard.
 - If the PeerJS signalling cloud is briefly unreachable the game retries, and as a last resort
   starts the seed offline as host and keeps re-claiming the room id in the background, so friends
   can still join once the network recovers.
-- **Two phones on mobile data can connect.** That needed a working TURN relay, not just STUN: STUN
-  only discovers a peer's own public address, and it cannot open a path between two symmetric
-  carrier NATs, which is exactly what two players on mobile data look like. The relay list is built
-  at runtime (`window.__rolicraftIce`, `relay.local.json`, or `bc2_ice_relay` in storage), because
-  the old hardcoded free login was retired by its provider and had silently become a no-op. When no
-  path can be opened at all, the room now says so instead of sitting silently on "Connecting".
+- **Two players on different networks can connect.** That needs a working TURN relay, not just
+  STUN: STUN only discovers a peer's own public address, and it cannot open a path between two
+  symmetric carrier NATs, which is exactly what two players on mobile data (or one on mobile data
+  and one on home Wi-Fi) look like.
+
+  The relay credential is **minted in the browser**: Metered's open relay uses
+  `username = "<expiry>:rolicraft"` and `credential = base64(HMAC-SHA1(secret, username))`, which
+  WebCrypto computes in a millisecond with no account and no server. The old hardcoded
+  `openrelayproject` static login was retired by Metered and had silently become a no-op.
+
+  Override it with your own account without a rebuild: `window.__rolicraftTurn = { secret, urls }`,
+  or `relay.local.json` next to the page, or `bc2_ice_relay` in storage.
+
+  **Check your own network** — paste this in the browser console on the game page:
+
+  ```js
+  await __dbg.testRelay()
+  ```
+
+  `ok: true` with a relay candidate means a friend in another city can reach you. `ok: false`
+  means this particular network blocks the relay (some carriers, some office firewalls); try
+  mobile data vs Wi-Fi before blaming the game. When no path can be opened at all, the room says
+  so instead of sitting silently on "Connecting".
 - When a guest arrives while the host is still claiming the seed room, it retries the host
   connection briefly instead of immediately dropping into offline play.
 - If the host leaves, guests are told and keep playing the same world solo. Re-enter the same seed
