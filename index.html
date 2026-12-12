@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-socket-probe">
+<meta name="rolicraft-build" content="2026-12-12-saved-opens">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -9781,6 +9781,7 @@ function netBecomeHost(token) {
   NET.hostId = (NET.peer && NET.peer.id) || netCurrentRoomId();
   NET.peer.on('disconnected', () => { try { NET.peer.reconnect(); } catch (e) { } });
   netStartWorld();
+  netEnterWorld();
   netStatusShow('');
 }
 function netStartClient(token) {
@@ -9917,6 +9918,20 @@ function netWorldGuard() {
     return true;
   } catch (e) { return false; }
 }
+// Putting the room around a world the player is already standing in is not the same as opening
+// the game. Everything that publishes a room on top of a live world has to do this too, or the
+// player is left in the world-menu screen while the status line cheerfully says
+// "Room: 222 · Online: 1 Player" - the saved-world "stuck on Connecting" report.
+function netEnterWorld() {
+  try {
+    if (state === 'title' || state === 'wm' || state === 'wcs' || state === 'mpm' || state === 'load') {
+      if (typeof hideLoad === 'function') hideLoad();
+      setState('play');
+    }
+    netAutoSaveStart();
+    if (typeof reqLock === 'function') { try { if (lockOK) reqLock(); } catch (e) { } }
+  } catch (e) { }
+}
 function netStartWorld() {
   // If the world for this seed is already up - or is being built right now - we must NOT start
   // it again. netJoin() builds the world while the room is still handshaking, so the host and
@@ -9924,7 +9939,10 @@ function netStartWorld() {
   // under the player and throw away every block placed during the build.
   if (W && typeof SEED !== 'undefined' && SEED === NET.seed) {
     MULTI = true;
-    if (!loading) netWorldReady();     // already finished: publish the room on top of it
+    if (!loading) {
+      netWorldReady();                 // already finished: publish the room on top of it
+      netEnterWorld();                 // ...and actually put the player in it
+    }
     return;                            // still building: the loader calls netWorldReady() itself
   }
   if (loading) return;                 // a build for another seed is in flight: it will land
@@ -10231,6 +10249,7 @@ function netReclaimRoom(token) {
       NET.role = 'host'; NET.migrating = false; NET.hostId = id;
       NET.ready = false; NET.lastPos = 0;
       netStartWorld();
+      netEnterWorld();
       netStatusShow('');
       try { toast('Seed ' + NET.seed + ' is a room again - friends can join now.', 4); } catch (e) { }
     });
