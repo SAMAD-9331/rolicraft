@@ -83,7 +83,7 @@ to sit there too; they are now worded rows in the game menu (`Camera: First Pers
 
 ## Deploy on GitHub Pages
 
-This repository is configured to publish automatically from the `main` branch. The workflow uploads the game and its required assets to GitHub Pages; no separate hosting account, build command or manual deployment is needed. The site is available at:
+The workflow automatically publishes pushes to `main`. Before the first deploy, enable Pages in the repository's **Settings → Pages** and select **GitHub Actions** as the build and deployment source. The site is then available at:
 
 https://samad-9331.github.io/rolicraft/
 
