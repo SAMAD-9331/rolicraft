@@ -57,19 +57,37 @@ const tap = (page, sel) => page.evaluate(s => {
 
 /* a PeerJS stand-in so room logic can be tested without the CDN */
 const FAKE_PEER = () => {
-  function Conn(id) { this.peer = id; this.open = false; this._l = {}; const s = this; setTimeout(() => { s.open = true; (s._l.open || []).forEach(f => f()); }, 150); }
+  window.__testPeerCollisionAttempts = 0;
+  window.__testPeerUnavailableAttempts = 0;
+  function Conn(id) { this.peer = id; this.open = false; this._closed = false; this._l = {}; const s = this; setTimeout(() => { if (!s._closed) { s.open = true; (s._l.open || []).forEach(f => f()); } }, 150); }
   Conn.prototype.on = function (e, f) { (this._l[e] = this._l[e] || []).push(f); return this; };
   Conn.prototype.send = function () { return true; };
-  Conn.prototype.close = function () { this.open = false; };
+  Conn.prototype.close = function () { this.open = false; this._closed = true; };
   window.Peer = function (id) {
     this.id = id || 'p' + Math.random().toString(36).slice(2, 7);
     this.open = false; this._l = {}; this.destroyed = false; this.disconnected = false;
     this.socket = { readyState: 1, send() { }, close() { } };
-    const s = this; setTimeout(() => { s.open = true; (s._l.open || []).forEach(f => f(s.id)); }, 120);
+    const s = this;
+    if (id && window.__testPeerCollisionAttempts > 0) {
+      window.__testPeerCollisionAttempts--;
+      setTimeout(() => s.emit('error', { type: 'unavailable-id' }), 20);
+    } else setTimeout(() => { s.open = true; (s._l.open || []).forEach(f => f(s.id)); }, 120);
   };
   window.Peer.prototype.on = function (e, f) { (this._l[e] = this._l[e] || []).push(f); return this; };
   window.Peer.prototype.emit = function (e, a) { (this._l[e] || []).forEach(f => f(a)); };
-  window.Peer.prototype.connect = function (id) { return new Conn(id); };
+  window.Peer.prototype.connect = function (id) {
+    const c = new Conn(id);
+    if (window.__testPeerUnavailableAttempts > 0) {
+      window.__testPeerUnavailableAttempts--;
+      const s = this;
+      setTimeout(() => {
+        const error = { type: 'peer-unavailable' };
+        s.emit('error', error);
+        (c._l.error || []).forEach(f => f(error));
+      }, 30);
+    }
+    return c;
+  };
   window.Peer.prototype.destroy = function () { this.destroyed = true; this.open = false; };
   window.Peer.prototype.reconnect = function () { };
 };
@@ -174,6 +192,23 @@ const ok = (name, cond, detail) => {
 
   console.log('\nno page errors overall');
   ok('zero page errors', errors.length === 0, errors.slice(0, 2).join('; '));
+
+  console.log('\nretrying a host that is still starting');
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
+  await sleep(11000);
+  await page.evaluate(() => { window.__testPeerCollisionAttempts = 1; window.__testPeerUnavailableAttempts = 2; });
+  await tap(page, '#t_mp'); await sleep(400);
+  await page.evaluate(() => { document.getElementById('mp_seed').value = '2'; });
+  await tap(page, '#mp_go'); await sleep(22000);
+  const retryJoin = await page.evaluate(() => ({
+    role: window.__dbg.NET.role,
+    seed: window.__dbg.NET.seed,
+    clientRetries: window.__dbg.NET.clientTries,
+    state: window.__dbg.state,
+  }));
+  ok('second player retries temporary host-unavailable responses',
+    retryJoin.role === 'client' && retryJoin.seed === 2 && retryJoin.clientRetries === 2,
+    JSON.stringify(retryJoin));
 
   await browser.close();
   server.close();

@@ -2,9 +2,9 @@
   "name": "Rolicraft",
   "short_name": "Rolicraft",
   "description": "A voxel sandbox with seed worlds, invite links and live multiplayer chat.",
-  "id": "/",
-  "start_url": "/index.html",
-  "scope": "/",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone", "minimal-ui"],
   "orientation": "any",
@@ -29,13 +29,13 @@
     {
       "name": "New world",
       "short_name": "New world",
-      "url": "/index.html?new=1",
+      "url": "./?new=1",
       "icons": [{ "src": "icons/icon-96.png", "sizes": "96x96" }]
     },
     {
       "name": "Join with invite link",
       "short_name": "Join",
-      "url": "/index.html?join=1",
+      "url": "./?join=1",
       "icons": [{ "src": "icons/icon-96.png", "sizes": "96x96" }]
     }
   ]
