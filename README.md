@@ -43,6 +43,20 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### The invite banner can be dismissed
+
+`#hud` is `pointer-events: none` so the world stays playable through it. Every control inside has
+to opt back in — and the invite banner's buttons never did. The banner appeared, its **Close button
+could not be pressed at all**, and it stayed over the game until the room ended.
+
+- the banner and its buttons opt back into `pointer-events: auto`
+- it also **hides itself** as soon as somebody joins or play stops, so a working button is not the
+  only way out
+- a watchdog removes it after a minute even if neither happens
+
+Verified: with the banner up, `buttonPointerEvents` is `auto` and tapping Close removes it; when a
+friend joins, both players report `shown: false` with `Online: 2 Players`.
+
 ### Saved worlds are online too
 
 Tapping **Play** on a saved world reopened it with `netReset()` and **no room**. The world loaded,
