@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-11-autoupdate">
+<meta name="rolicraft-build" content="2026-12-12-mp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -8680,13 +8680,36 @@ function npcRender(alpha, dt) {
 // origin, so a block change can never bounce around in an infinite loop.
 const others = new Map();
 let online = 1;
-const NET_CFG = { host: '0.peerjs.com', port: 443, path: '/', key: 'peerjs', secure: true };
-const NET_OPTS = { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } };
+// STUN only tells a peer its own public address. When BOTH players are on a mobile carrier
+// (the usual case here) each one sits behind a symmetric NAT, and no amount of STUN can open
+// a direct path between them - the handshake has nowhere to go and the room silently falls
+// back to "offline host" while both players believe they are online. A TURN relay is the
+// only thing that crosses that case, so PeerJS's own free relay is included, with the UDP
+// and TCP variants, before any direct candidate is tried.
+const NET_ICE = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    {
+      urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'],
+      username: 'peerjs', credential: 'peerjsp'
+    },
+    {
+      urls: ['turn:eu-0.turn.peerjs.com:3478?transport=tcp', 'turn:us-0.turn.peerjs.com:3478?transport=tcp'],
+      username: 'peerjs', credential: 'peerjsp'
+    }
+  ],
+  iceCandidatePoolSize: 4,
+  // a direct path is still preferred; the relay is the fallback, not the default
+  iceTransportPolicy: 'all'
+};
+const NET_OPTS = { debug: 0, config: NET_ICE };
 const NET = {
   token: 0, role: '', seed: 0, mode: 'survival', joinNonce: '', code: '',
   peer: null, hostConn: null, hostId: '', conns: new Map(),
   ready: false, syncing: false, resyncT: 0, retryT: 0, syncEdits: [], lastPos: 0, statusT: 0,
-  pendingB: [], remoteCount: 1, stT: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null
+  pendingB: [], remoteCount: 1, stT: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null,
+  sawHostSignal: false
 };
 function netStatus(text, on) {
   const el = $('net-status'); if (!el) return;
@@ -8756,7 +8779,7 @@ function netReset(token) {
   netDropPeer();
   NET.role = ''; NET.seed = 0; NET.joinNonce = ''; NET.code = ''; NET.hostConn = null; NET.hostId = '';
   NET.conns.clear(); NET.token++; NET.ready = false; NET.syncing = false; NET.resyncT = 0; NET.retryT = 0; NET.remoteCount = 1;
-  NET.syncEdits = []; NET.pendingB = []; NET.hostTries = 0; NET.clientTries = 0;
+  NET.syncEdits = []; NET.pendingB = []; NET.hostTries = 0; NET.clientTries = 0; NET.sawHostSignal = false;
   if (NET.hostRetryTimer) { clearTimeout(NET.hostRetryTimer); NET.hostRetryTimer = null; }
   WS = null; MULTI = false; online = 1;
   netClearRemotes();
@@ -9005,11 +9028,31 @@ function netStartClient(token) {
   NET.deadPeer = null;
   netClearRemotes();
   NET.hostId = id;
-  const tm = setTimeout(() => { if (token === NET.token && !(NET.hostConn && NET.hostConn.open)) netFail('Could not reach the host of Seed ' + NET.seed + ' (timed out)'); }, 30000);
+  // A relay-less peer behind a symmetric NAT fails here, and the old 30 s silence made it
+  // look like the game simply did not bother. Report the two paths separately so the player
+  // (and the console) can tell "the room has no host" from "we found the host but could not
+  // open a data path to it".
+  const tm = setTimeout(() => {
+    if (token !== NET.token || (NET.hostConn && NET.hostConn.open)) return;
+    const sawHost = !!NET.sawHostSignal;
+    netFail(sawHost
+      ? 'Found the host of Seed ' + NET.seed + ' but no data path opened (both sides are behind a strict network). Try mobile data or a different Wi-Fi.'
+      : 'No host answered for Seed ' + NET.seed + '. Ask your friend to open the same seed first, then join again.');
+  }, 30000);
   peer.on('open', () => {
     if (token !== NET.token) return;
     let conn;
     try { conn = peer.connect(id, { reliable: true, serialization: 'json' }); } catch (e) { netFail('Could not connect to the seed host'); return; }
+    // a data connection object exists even when the host is unreachable; watch its ICE state
+    // so the timeout above can tell the two failures apart
+    try {
+      const pc = conn.peerConnection;
+      if (pc) pc.addEventListener('iceconnectionstatechange', () => {
+        if (!pc || !pc.iceConnectionState) return;
+        if (pc.iceConnectionState === 'checking' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') NET.sawHostSignal = true;
+        if (pc.iceConnectionState === 'failed') NET.sawHostSignal = false;
+      });
+    } catch (e) { }
     NET.hostConn = conn;
     conn.on('open', () => {
       clearTimeout(tm);

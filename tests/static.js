@@ -18,6 +18,7 @@ const ok = (name, cond, detail) => {
   else { failures++; console.log('  FAIL  ' + name + (detail ? '  <- ' + detail : '')); }
 };
 const group = name => console.log('\n' + name);
+const icount = (str, re) => (str.match(re) || []).length;
 
 /* ------------------------------------------------------------------ structure */
 group('page structure');
@@ -187,6 +188,24 @@ group('textures and screen orientation');
     !/\$\('cm'\)|\$\('emo'\)/.test(html));
 }
 
+/* ------------------------------------------------------------------ multiplayer */
+group('two players behind carrier NATs can actually reach each other');
+{
+  // This is the bug that made "join the same seed" do nothing in the field: the ICE config
+  // offered STUN servers only. STUN discovers your own public address; it cannot open a path
+  // between two symmetric NATs, which is what two phones on mobile data look like. The room
+  // then quietly became an "offline host" on both sides, each showing one player online.
+  const ice = html.slice(html.indexOf('const NET_ICE'), html.indexOf('const NET ='));
+  ok('a TURN relay is configured, not just STUN',
+    /turn:/.test(ice) && icount(ice, /turn:/g) >= 2, 'turn entries: ' + icount(ice, /turn:/g));
+  ok('relay credentials are present', /username:/.test(ice) && /credential:/.test(ice));
+  ok('the relay has a TCP variant for networks that block UDP',
+    /transport=tcp/.test(ice));
+  ok('Peer is actually given that ICE config',
+    /const NET_OPTS = \{ debug: 0, config: NET_ICE \}/.test(html));
+  ok('failure explains which half broke, not a bare timeout',
+    /sawHostSignal/.test(html) && /both sides are behind a strict network/.test(html));
+}
 /* ------------------------------------------------------------------ player avatars */
 group('the player is drawn once');
 {

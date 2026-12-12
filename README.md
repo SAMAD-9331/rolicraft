@@ -78,6 +78,11 @@ to sit there too; they are now worded rows in the game menu (`Camera: First Pers
 - If the PeerJS signalling cloud is briefly unreachable the game retries, and as a last resort
   starts the seed offline as host and keeps re-claiming the room id in the background, so friends
   can still join once the network recovers.
+- **Two phones on mobile data can connect.** That needed a TURN relay, not just STUN: STUN only
+  discovers a peer's own public address, and it cannot open a path between two symmetric carrier
+  NATs, which is exactly what two players on mobile data look like. The ICE list therefore carries
+  PeerJS's free relay (UDP and TCP) alongside the STUN servers. Before this, both players silently
+  fell back to a one-player "offline host" while each believed they were online.
 - If the host leaves, guests are told and keep playing the same world solo. Re-enter the same seed
   to host it yourself.
 - Blocked CDN? The game falls back to a mirror (`jsdelivr` → `unpkg`) for the PeerJS script.
