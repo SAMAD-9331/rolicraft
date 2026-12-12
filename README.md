@@ -4,8 +4,7 @@ Browser-based Rolicraft game with **seed-based multiplayer** — no server of ou
 
 ## Play
 
-Open `index.html` in a browser, or host the file on any static host such as Vercel. Everything — engine, textures, audio, world generation — is inlined in
-that one file, so `index.html` is the only file you need to deploy.
+Play online at https://samad-9331.github.io/rolicraft/. Every push to `main` automatically publishes the site to GitHub Pages; no build step is required.
 
 ## Multiplayer: same seed = same world
 
@@ -30,7 +29,7 @@ no room code, nothing to configure.
 The link looks like:
 
 ```
-https://your-site.vercel.app/?seed=Dragon#seed=-1323778541
+https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
 ```
 
 - The readable part (`?seed=Dragon`) is the seed text, so the link still means something to a human.
@@ -82,39 +81,11 @@ to sit there too; they are now worded rows in the game menu (`Camera: First Pers
   to host it yourself.
 - Blocked CDN? The game falls back to a mirror (`jsdelivr` → `unpkg`) for the PeerJS script.
 
-## Deploy on Firebase Hosting
+## Deploy on GitHub Pages
 
-The repo already contains a working `firebase.json`, so this is all you need:
+This repository is configured to publish automatically from the `main` branch. The workflow uploads the game and its required assets to GitHub Pages; no separate hosting account, build command or manual deployment is needed. The site is available at:
 
-```bash
-npm install -g firebase-tools
-firebase login
-firebase init hosting      # choose the existing project, public dir = "." (a dot)
-firebase deploy --only hosting
-```
-
-You get `https://<project>.web.app` (and `.firebaseapp.com`) with free SSL.
-
-**About the 6.1 MB file size:** Firebase Hosting allows **2 GB per file**, so 6.1 MB is fine
-(~0.3% of the limit). The only blocked extensions are `.exe`, `.dll`, `.bat`, `.apk` and `.ipa` —
-`.html` is not one of them. Firebase also Brotli/gzip-compresses `text/html` on the fly, so the
-download is about **3 MB** instead of 6.1 MB.
-
-The included `firebase.json` also serves the game on `/join` and `/play`, so an invite can look like:
-
-```
-https://your-project.web.app/join?seed=Dragon#seed=-1323778541
-```
-
-### Firebase notes
-
-- Firebase Hosting is **static only** — that is exactly what this game needs, so no Cloud Functions,
-  no billing plan, and no Firebase SDK are required. Everything (PeerJS signalling, WebRTC, chat)
-  runs client-side.
-- The Spark (free) plan blocks certain **executable** file types. A `.html` game is not affected.
-- Free quota is 10 GB stored / 10 GB transferred per month, which is plenty for a small group.
-- `firebase.json` sends `Cache-Control: no-cache, must-revalidate` for HTML, so a redeploy is picked up
-  on the next load instead of a phone serving a stale build.
+https://samad-9331.github.io/rolicraft/
 
 ## Your builds are saved, including in multiplayer
 
@@ -193,18 +164,13 @@ launch. Both paths reload once, on their own.
   the same phone can run two different builds. Link previews in chat apps also pin an old copy —
   opening the link in a real browser tab is the reliable route.
 
-## Deploy on Vercel
-
-Import the repository, keep the framework preset as **Other**, and deploy. `index.html` is served
-at the site root; no build step and no environment variables are required.
-
 ### Does multiplayer work once it is hosted?
 
 Yes. Multiplayer runs entirely in the browser: PeerJS (WebRTC) is loaded from a CDN and the
 signalling server is PeerJS's public cloud (`0.peerjs.com`, TLS on 443). Nothing talks to your own
 host, so there is no backend, database or environment variable to set up.
 
-- **Needs HTTPS** — Vercel gives you HTTPS automatically, and WebRTC + camera/microphone-style
+- **Needs HTTPS** — GitHub Pages serves the site over HTTPS, and WebRTC + camera/microphone-style
   secure-context APIs require it. Both players must open the `https://` URL (not `http://`).
 - **Needs the PeerJS CDN to be reachable** — if `unpkg` is blocked the game retries with the
   `jsdelivr` mirror automatically before falling back to offline play.
