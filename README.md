@@ -43,6 +43,48 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### A block a friend changes looks changed here
+
+`netApplyBlock()` applied the voxel and nothing else. A friend's build therefore appeared and
+vanished with **no dust, no drop, no sound** — and every torch, ladder and cactus they left behind
+hung in the air, because the "the block underneath is gone" clean-up never ran on the receiving
+side. Locally the same break looked completely different.
+
+- the receiver remembers `was` before it writes the new value
+- `netBlockFx()` runs the visible half locally: placement sound + puff, or break dust + drop +
+  `afterRemove()` (torches on top, wall torches beside, water to refill)
+- it is purely local, so nothing echoes back out on the wire
+
+Verified with two browsers in one room:
+
+```
+guest places stone + a torch on top   host: stone=20  torch=45
+guest breaks the stone                host: stone=0   torch=0     (torch came down too)
+```
+
+### An invite link opens the invited world, not this device's own save
+
+`start(inviteSeed, [])` passes the invited seed as `seed0`, but `boot()` preferred the **most
+recent saved world**:
+
+```js
+initWorld(hasSave ? sv.seed : seed0, ...)     // seed0 thrown away whenever a save existed
+```
+
+So a guest who already had *any* world saved opened **their own** world at the invite URL, landed on
+the title screen, and never reached the friend who invited them. Separately, `netJoin()` starts the
+world and the room but nothing put the player *into* it.
+
+- the invited seed now wins at boot, and opens its own local save if this device happens to have one
+- an invite link enters the world explicitly (`netEnterWorld()`) once it is up
+
+Verified: guest with its own saved world opens the invite URL —
+
+```
+t=1.5 s  state=load  world=631414369   <- the invited seed, not its own 2075906424
+t=4.5 s  state=play  role=client       "Online: 2 Players"
+```
+
 ### Opening a room over a world you already stand in also opens the game
 
 New seeds worked; saved worlds stuck on "Connecting". The difference is `loading`:

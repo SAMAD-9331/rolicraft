@@ -174,6 +174,30 @@ ok('joining says it is receiving the world, not just "Building terrain"',
 // netStartWorld() published the room and returned - and setState('play') never ran. The status
 // line said "Room: 222 · Online: 1 Player" while the screen stayed on the world menu. That is
 // the saved-world "stuck on Connecting" report: new seeds worked, saved worlds did not.
+/* ------------------------------------- what a friend does must be VISIBLE here */
+// Applying the voxel alone made a friend's build appear and vanish with no dust, no drop and no
+// sound - and left torches and ladders hanging in mid-air, because the "the block below is gone"
+// clean-up never ran on the receiving side.
+group('a block a friend changes has the same effects as a local one');
+ok('a remote edit runs the visible half', /function netBlockFx\(x, y, z, was, now\)/.test(html));
+ok('netApplyBlock calls it', /try \{ netBlockFx\(x, y, z, was, v\); \} catch \(e\) \{ \}/.test(html));
+ok('a remote removal cleans up what it was holding',
+  /try \{ afterRemove\(x, y, z\); \} catch \(e\) \{ \}/.test(html));
+ok('a remote change remembers what was there',
+  /const was = W\.getBlock\(x, y, z\);/.test(html));
+
+/* ------------------------------------------------------- an invite link must open the game */
+// start(inviteSeed, []) passes the invited seed as seed0, but boot() preferred the most recent
+// saved world instead - so a guest who already had ANY world saved opened their own world at the
+// invite URL and sat on the title screen. netJoin() alone also never called setState('play').
+group('an invite link opens the invited world, not this device\'s own save');
+ok('the invited seed wins at boot',
+  /const invited = !!seed0 && Number\.isInteger\(seed0 \| 0\) && \(seed0 \| 0\) !== 0;/.test(html) &&
+  /const sv = \(invited \|\| MULTI \|\| !recent\) \? null : worldLoad\(recent\.seed\);/.test(html) &&
+  /const startSeed = invited \? \(seed0 \| 0\) : /.test(html));
+ok('an invite link enters the world it joined',
+  /const intoWorld = \(\) => \{/.test(html) && /if \(W && !loading\) \{ try \{ netEnterWorld\(\); \}/.test(html));
+
 group('opening a room over a live world also enters the game');
 ok('netEnterWorld exists and changes the screen',
   /function netEnterWorld\(\)/.test(html) && /setState\('play'\);/.test(html) &&

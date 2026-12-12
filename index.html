@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-saved-opens">
+<meta name="rolicraft-build" content="2026-12-12-remote-fx">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -10320,9 +10320,28 @@ function netApplyBlock(x, y, z, v) {
   let m = W.edits.get(key);
   if (!m) { m = new Map(); W.edits.set(key, m); }
   if (m.get(idx) === v) return false;         // already known -> never loops back out
+  const was = W.getBlock(x, y, z);
   m.set(idx, v);
   if (W.setBlock(x, y, z, v)) remeshNear(x, z);
+  // A block that changes on the host must LOOK changed here too. Applying the voxel alone made
+  // a friend's build appear and vanish with no dust, no drop and no sound, and left torches and
+  // ladders hanging in mid-air because the "the block below is gone" clean-up never ran.
+  try { netBlockFx(x, y, z, was, v); } catch (e) { }
   return true;
+}
+// The visible half of a remote edit, kept local to the receiver so it never goes back on the wire.
+function netBlockFx(x, y, z, was, now) {
+  if (!was && !now) return;
+  if (now) {
+    try { sfx('place', SND[now]); } catch (e) { }
+    try { spawnParticles(x + 0.5, y + 0.5, z + 0.5, now, 4, 0.35, 1.2); } catch (e) { }
+    return;
+  }
+  try { spawnParticles(x + 0.5, y + 0.5, z + 0.5, was, SHAPE[was] === W.SH_CUBE ? 16 : 6, 0.7, 2.4); } catch (e) { }
+  try { sfx('break', SND[was]); } catch (e) { }
+  if (mode === 'survival') { try { const d = dropOf(was); if (d) spawnDrop(x + 0.5, y + 0.4, z + 0.5, d); } catch (e) { } }
+  // the same chain the local break runs: torches on top, wall torches beside, water to refill
+  try { afterRemove(x, y, z); } catch (e) { }
 }
 function netApply(m) {
   if (!m || m.t !== 'p' || !m.id) return;
@@ -12888,11 +12907,20 @@ function boot(aimg, simg, seed0) {
   cam = new THREE.PerspectiveCamera(OPT.fov, 1, 0.08, 600); cam.rotation.order = 'YXZ';
   refreshAtlas(); makeSprites(); buildNova(); dirtBackground();
   worldMigrate();                       // the old single slot becomes the first listed world
+  // An INVITE seed wins over everything else. start(inviteSeed, []) passes it as seed0, but this
+  // used to prefer the most recent saved world instead - so a guest who already had any world
+  // saved opened THEIR world at the invite URL and sat on the title screen, never reaching the
+  // friend who invited them. The link said "join me" and the game quietly said "no".
+  const invited = !!seed0 && Number.isInteger(seed0 | 0) && (seed0 | 0) !== 0;
   const wl = worldList(), recent = wl.length ? wl[0] : null;
-  const sv = (MULTI || !recent) ? null : worldLoad(recent.seed);
+  const sv = (invited || MULTI || !recent) ? null : worldLoad(recent.seed);
   hasSave = !!sv;
   CUR_WORLD_KEY = sv ? worldSlot(sv.seed) : null;
-  initWorld(hasSave ? sv.seed : seed0, hasSave ? sv : null);
+  const startSeed = invited ? (seed0 | 0) : (hasSave ? sv.seed : seed0);
+  // If the invited seed is a world this device already has, open that save (the host still owns
+  // the canonical blocks, but the terrain under the guest is its own copy).
+  initWorld(startSeed, invited ? worldLoad(startSeed) : (hasSave ? sv : null));
+  if (invited) CUR_WORLD_KEY = worldSlot(startSeed);
   RD = OPT.rd; buildOffsets(); cam.far = Math.max(420, fogFar + 60); cam.updateProjectionMatrix();
   makeSky(); makeWeather(); makeParticles(); makeOverlays(); makeHand(); myRig = makeRig(); makePet(); petReset(); makeNpc(simg); npcReset();
   store.del('bc2_bare_setup');
@@ -12959,6 +12987,16 @@ window.start = start;
       if (!window.THREE || !W) { setTimeout(go, 250); return; }
       try { enterLandscape(); } catch (e) { }
       try { netJoin('survival', inviteSeed, inviteText); } catch (e) { }
+      // netJoin() starts the world and the room, but nothing puts the player INTO the world: the
+      // loader's finish path only calls setState('play') when a load was actually running. An
+      // invite link therefore opened a room behind the title screen.
+      try {
+        const intoWorld = () => {
+          if (W && !loading) { try { netEnterWorld(); } catch (e) { } }
+          else setTimeout(intoWorld, 250);
+        };
+        setTimeout(intoWorld, 700);
+      } catch (e) { }
       try { toast('Joining invited world: ' + (inviteText || inviteSeed), 3); } catch (e) { }
       try { history.replaceState(null, '', location.pathname); } catch (e) { }
     };
