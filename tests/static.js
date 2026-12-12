@@ -72,8 +72,13 @@ ok('guest retries when a host is still claiming the room',
 
 /* ------------------------------------------------------------------ saved worlds + rooms */
 group('saved worlds can be played with friends');
-ok('My World restores the local save and resets the room session',
-  /tap\('w_card'[\s\S]{0,900}?netReset\(NET\.token\)[\s\S]{0,300}?store\.get\('bc2_world'\)[\s\S]{0,300}?setState\('play'\)/.test(html));
+// My World used to always open a roomless world; now it opens the public room, EXCEPT when
+// the save on this device belongs to a private seed. That exception exists so a player who
+// built a private world does not land in the public one and think their builds were wiped.
+ok('My World opens the public room, but never swallows a private save',
+  /tap\('w_card'[\s\S]{0,1400}?store\.get\('bc2_world'\)[\s\S]{0,600}?savedSeed !== PUBLIC_SEED[\s\S]{0,600}?netReset\(NET\.token\)[\s\S]{0,400}?startPublic\(\)/.test(html));
+ok('a private save still opens exactly as before',
+  /savedSeed !== PUBLIC_SEED[\s\S]{0,500}?setState\('play'\)/.test(html));
 ok('netStartWorld keeps an existing world',
   /function netStartWorld\(\)[\s\S]{0,500}?SEED === NET\.seed[\s\S]{0,300}?netWorldReady\(\)/.test(html));
 ok('newWorld restores the matching save',
@@ -278,6 +283,23 @@ group('a room can carry data between two phones on mobile data');
   // no error, so the guest watches the real transport state and says so once.
   ok('the guest watches the transport, not just the socket',
     /iceconnectionstatechange/.test(html) && /NET\.iceState/.test(html));
+  // Opening the site and tapping Play must land everybody in one world with nothing to agree
+  // on. That only works if the room id is fixed for the public world and every place that
+  // talks to the signalling server agrees on it - a single stray netRoomId(NET.seed) would
+  // silently split the public room in two.
+  ok('the public world has one fixed room id',
+    /PUBLIC_ROOM = 'rolicraft-public-v[0-9]+'/.test(html) && /PUBLIC_SEED = -[0-9]+/.test(html));
+  ok('every room call site goes through the same room-id helper',
+    /function netCurrentRoomId\(\)/.test(html)
+    && (html.match(/netRoomId\(NET\.seed\)/g) || []).length === 1   // only inside netCurrentRoomId
+    && (html.match(/netCurrentRoomId\(\)/g) || []).length >= 4);
+  ok('the public room can never be confused with a private seed room',
+    /PUBLIC_SEED/.test(html) && /netRoomCode\(NET\.seed\)/.test(html)
+    && /PUBLIC_SEED \? 'Public'/.test(html));
+  ok('tapping Play joins the public room',
+    /function startPublic\(\)/.test(html) && /startPublic\(\);/.test(html));
+  ok('a private saved world is not thrown into the public room',
+    /savedSeed !== PUBLIC_SEED/.test(html));
   // Metered retired the shared static login, so the relay credential is now minted in the
   // browser from a published shared secret: base64(HMAC-SHA1(secret, "<expiry>:rolicraft")).
   // That needs no account and no server, and it is the difference between same-Wi-Fi only and

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-relay-anywhere">
+<meta name="rolicraft-build" content="2026-12-12-public-room">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -7469,16 +7469,20 @@ function bindInput() {
   $('shl').addEventListener('click', e => { const el = e.target.closest('[data-s]'); if (!el || ghost()) return; sfx('click'); OPT.shader = el.dataset.s; saveOpt(); renderShaderList(); });
   tap('w_back', () => setState('title'));
   tap('w_card', () => {
-    enterLandscape();
-    // A saved world used to open solo: no room, no invite link, no chat - which is why
-    // multiplayer "only worked on new seeds". Join the room for this world's seed too, the
-    // same way the seed screen does. The local save is loaded first so the player keeps
-    // their builds, then the room reconciles on top of it.
-    try { netReset(NET.token); } catch (e) { }
+    // Tapping Play drops the player into the public room, so opening the site is enough to
+    // end up in the same world as everybody else. A save whose seed is NOT the public seed
+    // is a private world the player built earlier; open that one directly as before, or the
+    // player would land in the public world and think their builds were wiped.
     const sv = store.get('bc2_world');
-    const seed = (sv && Number.isInteger(sv.seed)) ? sv.seed : (SEED | 0);
-    setState('play');
-    if (lockOK) reqLock();
+    const savedSeed = (sv && Number.isInteger(sv.seed)) ? sv.seed : null;
+    if (savedSeed != null && savedSeed !== PUBLIC_SEED) {
+      enterLandscape();
+      try { netReset(NET.token); } catch (e) { }
+      setState('play');
+      if (lockOK) reqLock();
+      return;
+    }
+    startPublic();
   });
   tap('w_new', () => { if (hasSave && !wConf) { wConf = true; $('w_new').textContent = 'Replace saved world? Tap again'; return; } wConf = false; $('wcs_go').textContent = hasSave ? 'Replace saved world' : 'Create New World'; $('seed_input').value = ''; setState('wcs'); });
   tap('wcs_back', () => setState('wm'));
@@ -9087,6 +9091,13 @@ function netRoomId(seed) {
   // is the same normalisation the world generator uses, so id and terrain cannot diverge.
   return 'rolicraft-seed-n' + String(n).replace('-', 'm');
 }
+// ---------------------------------------------------------------- the public room
+// Opening the site and tapping Play lands everybody in ONE room: no seed to type, no
+// invite link, nothing to agree on. This is a fixed room id (not a hashed seed) so it can
+// never collide with a private seed room, and it uses a seed that no typed text can reach,
+// so a private world can never be mistaken for the public one.
+const PUBLIC_SEED = -1000000007;              // ~1e9: outside the reachable text-seed range in practice
+const PUBLIC_ROOM = 'rolicraft-public-v1';
 function netRoomIdFromText(text) {
   // A room is always addressed by its canonical numeric seed: "Dragon", "dragon" and
   // " -DRAGON " fold to one number, and "007" and "7" fold to the same world.
@@ -9161,7 +9172,7 @@ function netJoin(mode, seedText, label) {
   NET.seed = seedText | 0;
   NET.seedText = (label != null && String(label).length) ? String(label).slice(0, 40) : null;
   NET.mode = mode || 'survival';
-  NET.code = netRoomCode(NET.seed) || 'random';
+  NET.code = (NET.seed | 0) === PUBLIC_SEED ? 'Public' : (netRoomCode(NET.seed) || 'random');
   NET.joinNonce = 'n' + Math.random().toString(36).slice(2, 9);
   setLoad('Connecting to Seed ' + NET.seed + '...', 0.03);
 
@@ -9183,6 +9194,18 @@ function mpGo() {
   // The no direct path case (two different networks) needs the relay, and the relay needs its
   // credential. Give it a short moment to land, but never make the player wait on it: after a
   // second and a half the room is claimed with whatever ICE list we have.
+  let started = false;
+  const go = () => { if (started) return; started = true; start(); };
+  setTimeout(go, 1500);
+  Promise.resolve(iceEnsureMetered()).then(go).catch(go);
+}
+// The public world: what the site opens into when the player taps Play. No seed to type and
+// no invite to send - the room id is fixed, so everybody who opens the game converges on the
+// same host and the same terrain. Whoever gets there first hosts; the rest join; if the host
+// leaves, the existing takeover path promotes the next player.
+function startPublic() {
+  enterLandscape();
+  const start = () => netJoin('survival', PUBLIC_SEED, null);
   let started = false;
   const go = () => { if (started) return; started = true; start(); };
   setTimeout(go, 1500);
@@ -9303,8 +9326,14 @@ function inviteJoin(parsed) {
   return true;
 }
 function netProbeSocket(p) { try { return (p && p.socket) ? p.socket : ((p && p._socket) ? p._socket : null); } catch (e) { return null; } }
+// The room id for the current NET.seed: the fixed public room for the public world, a
+// seed-derived id otherwise. One place, so the host, the guest and the takeover path can
+// never disagree about which room they are in.
+function netCurrentRoomId() {
+  return (NET.seed | 0) === PUBLIC_SEED ? PUBLIC_ROOM : netRoomId(NET.seed);
+}
 function netTryHost(token) {
-  const id = netRoomId(NET.seed);
+  const id = netCurrentRoomId();
   NET.hostId = id;
   let peer;
   try { peer = new Peer(id, netPeerOpts()); } catch (e) { netFail('PeerJS could not start'); return; }
@@ -9347,7 +9376,7 @@ function netTryHost(token) {
 }
 function netTryHostSocketToken(token) {
   if (token !== NET.token) return;
-  const id = netRoomId(NET.seed);
+  const id = netCurrentRoomId();
   let peer;
   try { peer = new Peer(id + '-' + Math.random().toString(36).slice(2, 6), netPeerOpts()); } catch (e) { netFallbackHost('PeerJS could not start'); return; }
   NET.peer = peer;
@@ -9380,7 +9409,7 @@ function netFallbackHost(reason) {
 }
 function netTryHostAgain(token) {
   if (token !== NET.token || NET.role !== 'host') return;
-  const id = netRoomId(NET.seed);
+  const id = netCurrentRoomId();
   let peer;
   try { peer = new Peer(id, netPeerOpts()); } catch (e) { return; }
   NET.peer = peer;
@@ -9403,14 +9432,14 @@ function netTryHostAgain(token) {
 function netBecomeHost(token) {
   if (token !== NET.token) return;
   NET.role = 'host'; NET.migrating = false;
-  NET.hostId = netRoomId(NET.seed);
+  NET.hostId = netCurrentRoomId();
   NET.peer.on('disconnected', () => { try { NET.peer.reconnect(); } catch (e) { } });
   netStartWorld();
   netStatusShow('');
 }
 function netStartClient(token) {
   if (token !== NET.token) return;
-  const id = netRoomId(NET.seed);
+  const id = netCurrentRoomId();
   let peer;
   try { peer = new Peer(undefined, netPeerOpts()); } catch (e) { netFail('PeerJS could not start'); return; }
   NET.peer = peer;

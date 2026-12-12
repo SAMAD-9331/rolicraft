@@ -43,6 +43,26 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### Open the site, be in the same world
+
+Tapping **Play** (My World) joins one fixed public room, so no seed has to be typed, no invite
+sent, and nothing agreed on: everybody who opens the game ends up in the same terrain.
+
+- the room id is a constant (`rolicraft-public-v1`), not a hashed seed, so it can never collide
+  with a private seed room
+- the public world uses a seed no typed text reaches in practice (`-1000000007`), so a private
+  world can never be mistaken for the public one
+- whoever arrives first hosts, the rest join; if the host leaves, the existing takeover path
+  promotes the next player
+- every place that talks to the signalling server resolves its room id through
+  `netCurrentRoomId()`. A single stray `netRoomId(NET.seed)` would silently split the public
+  room in two, so `tests/static.js` asserts there is exactly one such call, inside that helper
+- a save on this device whose seed is **not** the public seed is a private world: Play opens
+  that one instead. Landing in the public world would look like the builds were wiped
+
+Multiplayer with a chosen world still works exactly as before: type a seed, or send an invite
+link.
+
 ### Same seed = same world
 
 The seed *is* the room. Type `Dragon` and your friend types `dragon` and you land in the same
