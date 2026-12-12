@@ -6,6 +6,12 @@ Browser-based Rolicraft game with **seed-based multiplayer** — no server of ou
 
 Play online at https://samad-9331.github.io/rolicraft/. Every push to `main` automatically publishes the site to GitHub Pages; no build step is required.
 
+## License and attribution
+
+Original Rolicraft material is © 2026 SAMAD-9331 and is **All Rights Reserved**; see [`LICENSE`](LICENSE). No permission is granted to copy, modify, redistribute, or commercially use that material.
+
+This notice does not cover third-party works or dependencies. Fresh Animations-derived mob assets and animations are separately attributed in-game and remain subject to their creator's terms; the adaptation is marked for personal use only. Third-party libraries retain their own licenses.
+
 ## Multiplayer: same seed = same world
 
 1. Tap **Create New World** and enter a seed (a word or a number). Leave it empty for a random one.
