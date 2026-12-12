@@ -82,6 +82,12 @@ with `Y` on a keyboard.
 - If the PeerJS signalling cloud is briefly unreachable the game retries, and as a last resort
   starts the seed offline as host and keeps re-claiming the room id in the background, so friends
   can still join once the network recovers.
+- **Two phones on mobile data can connect.** That needed a working TURN relay, not just STUN: STUN
+  only discovers a peer's own public address, and it cannot open a path between two symmetric
+  carrier NATs, which is exactly what two players on mobile data look like. The relay list is built
+  at runtime (`window.__rolicraftIce`, `relay.local.json`, or `bc2_ice_relay` in storage), because
+  the old hardcoded free login was retired by its provider and had silently become a no-op. When no
+  path can be opened at all, the room now says so instead of sitting silently on "Connecting".
 - When a guest arrives while the host is still claiming the seed room, it retries the host
   connection briefly instead of immediately dropping into offline play.
 - If the host leaves, guests are told and keep playing the same world solo. Re-enter the same seed

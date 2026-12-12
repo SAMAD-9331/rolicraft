@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-multiplayer-host-retry">
+<meta name="rolicraft-build" content="2026-12-12-relay-live">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -6078,6 +6078,9 @@ function initAppMode() {
   addEventListener('appinstalled', () => { installEvt = null; installed = true; try { toast('Rolicraft installed\nFind it in your app drawer', 4); } catch (e) { } refreshInstallUI(); });
   addEventListener('load', refreshInstallUI);
   setTimeout(refreshInstallUI, 1500);
+  // A relay file is optional and never blocks anything: warm the cache in the background so a
+  // later room already has it, and if it never arrives STUN alone still covers the same Wi-Fi.
+  setTimeout(() => { try { iceEnsureLoaded(); } catch (e) { } }, 3000);
   // let the title screen paint first, then quietly look for a newer build on the server
   setTimeout(() => { try { checkRemoteBuild(); } catch (e) { } }, 2500);
   // keep the screen awake while playing: an installed game should not dim mid-session
@@ -8903,17 +8906,77 @@ function npcRender(alpha, dt) {
 const others = new Map();
 let online = 1;
 const NET_CFG = { host: '0.peerjs.com', port: 443, path: '/', key: 'peerjs', secure: true };
-const NET_OPTS = { debug: 0, config: { iceCandidatePoolSize: 4, iceServers: [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] },
-  // Relay servers: phones on mobile data (carrier-grade NAT) cannot connect directly. A free public TURN relay is the fallback.
-  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
-] } };
+// ---------------------------------------------------------------- ICE / relay
+// Two phones on mobile data are both behind carrier-grade NAT, so no direct path can exist
+// between them: without a working relay the room looks connected and never carries a byte.
+//
+// The relay list below decides whether multiplayer works at all, so it is built at runtime
+// rather than hardcoded. `openrelayproject` / `openrelayproject` is dead - Metered retired the
+// shared static login in 2025 and now answers every Allocate with 400, so a hardcoded copy of
+// it is a silent no-op that reads like a working fallback. Free relays rot; the fix is a list
+// that can be swapped without shipping a new build.
+//
+// To use your own relay (Metered free tier, Cloudflare, self-hosted coturn, ...), set before
+// this script runs:
+//     window.__rolicraftIce = { urls: [...], username: '...', credential: '...' }
+// or a full array of such objects. Failing that, `relay.local.json` next to the page is tried,
+// which is how a self-hosted setup is given to a phone without rebuilding.
+const ICE_RELAY_KEY = 'bc2_ice_relay';
+function iceBaseServers() {
+  return [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] }
+  ];
+}
+function iceMerge(extra) {
+  const base = iceBaseServers();
+  if (!extra) return base;
+  const list = Array.isArray(extra) ? extra : [extra];
+  list.forEach(r => {
+    if (!r || !r.urls) return;
+    // a relay entry without credentials is a STUN server in disguise; keep it only if it says stun:
+    const urls = Array.isArray(r.urls) ? r.urls : [r.urls];
+    const isTurn = urls.some(u => /^turns?:/i.test(String(u)));
+    if (isTurn && (!r.username || !r.credential)) return;
+    base.push({ urls: r.urls, username: r.username, credential: r.credential });
+  });
+  return base;
+}
+function iceConfigFromStorage() {
+  try { const v = store.get(ICE_RELAY_KEY); if (v) return v; } catch (e) { }
+  try { if (window.__rolicraftIce) return window.__rolicraftIce; } catch (e) { }
+  return null;
+}
+let NET_ICE_SERVERS = iceMerge(iceConfigFromStorage());
+// A relay file is fetched once, before the first room is joined, so a hater network can still
+// be handled without a rebuild. Failure is silent: STUN alone still works on the same Wi-Fi.
+let iceReady = null;
+function iceEnsureLoaded() {
+  if (iceReady) return iceReady;
+  iceReady = fetch('relay.local.json', { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => { if (j) { NET_ICE_SERVERS = iceMerge(j); updateIceDebug(); } })
+    .catch(() => 0);
+  return iceReady;
+}
+function updateIceDebug() {
+  try {
+    if (!window.__dbg) return;
+    const turnCount = NET_ICE_SERVERS.filter(s => String(s.urls).indexOf('turn') >= 0).length;
+    window.__dbg.ice = { servers: NET_ICE_SERVERS.length, relays: turnCount };
+  } catch (e) { }
+}
+// Built on each attempt, not once at parse time: the relay list may arrive from
+// relay.local.json a moment after boot.
+function netPeerOpts() {
+  return { debug: 0, config: { iceCandidatePoolSize: 4, iceServers: NET_ICE_SERVERS } };
+}
 const NET_MAX_PLAYERS = 8;           // host + 7 guests: the host relays everything, so the room size is capped
 const NET_DEAD_MS = 20000;           // a link that stays silent this long is dead (sleeping phone, lost wifi)
 const NET = {
   token: 0, role: '', seed: 0, mode: 'survival', joinNonce: '', code: '',
   peer: null, hostConn: null, hostId: '', conns: new Map(),
   ready: false, syncing: false, resyncT: 0, retryT: 0, syncEdits: [], lastPos: 0, statusT: 0,
+  iceState: '', relayHinted: false,
   pendingB: [], remoteCount: 1, stT: 0, migrating: false, migTries: 0, hostLast: 0, pingT: 0, reqT: 0, reqN: 0, hostTries: 0, clientTries: 0, hostRetryTimer: null, deadPeer: null, seedText: null
 };
 function netStatus(text, on) {
@@ -8984,7 +9047,7 @@ function netReset(token) {
   netDropPeer();
   NET.role = ''; NET.seed = 0; NET.joinNonce = ''; NET.code = ''; NET.hostConn = null; NET.hostId = '';
   NET.conns.clear(); NET.token++; NET.ready = false; NET.syncing = false; NET.resyncT = 0; NET.retryT = 0; NET.remoteCount = 1;
-  NET.syncEdits = []; NET.pendingB = []; NET.hostTries = 0; NET.clientTries = 0; NET.migrating = false; NET.migTries = 0; NET.reqN = 0;
+  NET.syncEdits = []; NET.pendingB = []; NET.hostTries = 0; NET.clientTries = 0; NET.iceState = ''; NET.relayHinted = false; NET.migrating = false; NET.migTries = 0; NET.reqN = 0;
   if (NET.hostRetryTimer) { clearTimeout(NET.hostRetryTimer); NET.hostRetryTimer = null; }
   WS = null; MULTI = false; online = 1;
   netClearRemotes();
@@ -9000,6 +9063,7 @@ function netJoin(mode, seedText, label) {
   NET.code = netRoomCode(NET.seed) || 'random';
   NET.joinNonce = 'n' + Math.random().toString(36).slice(2, 9);
   setLoad('Connecting to Seed ' + NET.seed + '...', 0.03);
+
   netStatus('Room: ' + NET.code + ' · Connecting...', true);
   if (typeof Peer !== 'function') {
     netStatus('Room: ' + NET.code + ' · Loading PeerJS...', true);
@@ -9135,7 +9199,7 @@ function netTryHost(token) {
   const id = netRoomId(NET.seed);
   NET.hostId = id;
   let peer;
-  try { peer = new Peer(id, NET_OPTS); } catch (e) { netFail('PeerJS could not start'); return; }
+  try { peer = new Peer(id, netPeerOpts()); } catch (e) { netFail('PeerJS could not start'); return; }
   NET.peer = peer;
   let decided = false;
   const decide = (fn) => { if (decided || token !== NET.token) return; decided = true; clearTimeout(tm); fn(); };
@@ -9177,7 +9241,7 @@ function netTryHostSocketToken(token) {
   if (token !== NET.token) return;
   const id = netRoomId(NET.seed);
   let peer;
-  try { peer = new Peer(id + '-' + Math.random().toString(36).slice(2, 6), NET_OPTS); } catch (e) { netFallbackHost('PeerJS could not start'); return; }
+  try { peer = new Peer(id + '-' + Math.random().toString(36).slice(2, 6), netPeerOpts()); } catch (e) { netFallbackHost('PeerJS could not start'); return; }
   NET.peer = peer;
   const tm = setTimeout(() => netFallbackHost('PeerJS connection timed out'), 15000);
   peer.on('open', () => { clearTimeout(tm); if (token !== NET.token) return; netBecomeHost(token); });
@@ -9210,7 +9274,7 @@ function netTryHostAgain(token) {
   if (token !== NET.token || NET.role !== 'host') return;
   const id = netRoomId(NET.seed);
   let peer;
-  try { peer = new Peer(id, NET_OPTS); } catch (e) { return; }
+  try { peer = new Peer(id, netPeerOpts()); } catch (e) { return; }
   NET.peer = peer;
   peer.on('open', () => {
     if (token !== NET.token) { try { peer.destroy(); } catch (e) { } return; }
@@ -9240,7 +9304,7 @@ function netStartClient(token) {
   if (token !== NET.token) return;
   const id = netRoomId(NET.seed);
   let peer;
-  try { peer = new Peer(undefined, NET_OPTS); } catch (e) { netFail('PeerJS could not start'); return; }
+  try { peer = new Peer(undefined, netPeerOpts()); } catch (e) { netFail('PeerJS could not start'); return; }
   NET.peer = peer;
   try { const t = NET.deadPeer && NET.deadPeer.socket && NET.deadPeer.socket._socket; if (t && t.readyState === 1) t.close(); } catch (e) { }
   NET.deadPeer = null;
@@ -9257,6 +9321,18 @@ function netStartClient(token) {
       if (token !== NET.token) { try { conn.close(); } catch (e) { } return; }
       netBecomeClient(conn, token);
     });
+    // Watch the actual transport. An unreachable relay - which is what a retired static
+    // TURN login amounts to - leaves ICE in 'checking' forever: no error event, no close,
+    // just a room that never carries anything. Naming that state is the difference between
+    // "multiplayer is broken" and "your network needs a relay".
+    try {
+      const pc = conn.peerConnection;
+      if (pc && pc.addEventListener) pc.addEventListener('iceconnectionstatechange', () => {
+        const st = pc.iceConnectionState;
+        NET.iceState = st;
+        if (st === 'failed') netRelayHint();
+      });
+    } catch (e) { }
     conn.on('data', d => netClientData(d, token));
     conn.on('close', () => { if (token === NET.token && NET.hostConn === conn && NET.role === 'client') netHostGone(); });
     conn.on('error', e => {
@@ -9274,6 +9350,20 @@ function netStartClient(token) {
     else if (!(NET.hostConn && NET.hostConn.open)) { clearTimeout(tm); netFail((e && e.message) || 'PeerJS error'); }
   });
   peer.on('disconnected', () => { if (token === NET.token) { try { peer.reconnect(); } catch (e) { } } });
+}
+// ICE never left 'checking' and there is no usable relay -> that is a network problem the
+// player can act on, not a bug in the game. Say it once per attempt, in the status line where
+// the room details already live.
+function netRelayHint() {
+  if (NET.relayHinted) return;
+  NET.relayHinted = true;
+  const relays = NET_ICE_SERVERS.filter(sv => String(sv.urls).indexOf('turn') >= 0).length;
+  const msg = relays
+    ? 'Could not open a path to the host even over the relay. Try mobile data or another Wi-Fi.'
+    : 'No relay is configured, and your network needs one (both players are behind carrier NAT).';
+  try { toast(msg, 7); } catch (e) { }
+  try { netStatus('Room: ' + NET.code + ' · ' + msg, true); } catch (e) { }
+  console.warn('Multiplayer: ICE stuck', NET.iceState, 'relays:', relays);
 }
 function netRetryClient(token, peer, conn, tm, reason) {
   if (token !== NET.token || NET.peer !== peer || NET.role) return;

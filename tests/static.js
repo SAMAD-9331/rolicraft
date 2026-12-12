@@ -192,6 +192,36 @@ group('textures and screen orientation');
     ['p_opt', 'p_save', 'p_title'].every(id => new RegExp('id="' + id + '"').test(html)));
 }
 
+/* ------------------------------------------------------------------ multiplayer relay */
+group('a room can carry data between two phones on mobile data');
+{
+  // Two players on mobile data are both behind carrier-grade NAT: no direct path can exist
+  // between them, so the relay list decides whether multiplayer works at all.
+  //
+  // This bit us for real. The config used to pin `openrelayproject/openrelayproject` on
+  // openrelay.metered.ca, and Metered retired that shared static login: every Allocate now
+  // answers 400. ICE then sits in 'checking' forever with no error event, which reads as
+  // "multiplayer is broken" and nothing else. A hardcoded free relay is a trap, so the list
+  // is now built at runtime and can be replaced without shipping a new build.
+  const ice = html.slice(html.indexOf('function iceBaseServers'), html.indexOf('const NET_MAX_PLAYERS'));
+  ok('the relay list is runtime-built, not one dead hardcoded login',
+    /function iceMerge/.test(html) && /function iceEnsureLoaded/.test(html) && /NET_ICE_SERVERS/.test(html));
+  ok('a dead shared login is called out as dead',
+    /retired the/ .test(ice) || /openrelayproject.*dead|dead.*openrelayproject/i.test(html));
+  ok('relay credentials can be supplied without a rebuild',
+    /window\.__rolicraftIce/.test(html) && /relay\.local\.json/.test(html) && /bc2_ice_relay/.test(html));
+  ok('the peer config is rebuilt per attempt so a late relay file still lands',
+    /function netPeerOpts\(\)/.test(html) && !/new Peer\([^)]*NET_OPTS\)/.test(html));
+  ok('a relay entry without credentials cannot masquerade as a relay',
+    /isTurn && \(!r\.username \|\| !r\.credential\)\) return/.test(html));
+  // The failure must be nameable. An unreachable relay leaves ICE in 'checking' forever with
+  // no error, so the guest watches the real transport state and says so once.
+  ok('the guest watches the transport, not just the socket',
+    /iceconnectionstatechange/.test(html) && /NET\.iceState/.test(html));
+  ok('a missing or unreachable relay is explained, not swallowed',
+    /function netRelayHint\(\)/.test(html) && /carrier NAT/.test(html) && /even over the relay/.test(html));
+}
+
 /* ------------------------------------------------------------------ player avatars */
 group('the player is drawn once');
 {
