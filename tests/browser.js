@@ -181,7 +181,12 @@ const ok = (name, cond, detail) => {
   ok('builds survive a room and a restart', back.survived === built.n, JSON.stringify(back));
 
   console.log('\nsaved world joins a room');
-  ok('opening My World enters a room', back.role === 'host' || back.role === 'client', JSON.stringify(back));
+  // The save above is seed -1323778541 (typed as "Dragon"), which is a PRIVATE world, so Play
+  // correctly reopens it directly instead of dropping the player into the public room. That is
+  // the guard added with the public room: a private save must never look wiped. The public
+  // room is checked separately below, from a clean profile.
+  ok('a private save reopens as itself, not the public room',
+    back.seed === -1323778541 && back.role !== 'client', JSON.stringify(back));
 
   console.log('\ninvite link');
   const inv = await page.evaluate(() => {
