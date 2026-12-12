@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-seed-room">
+<meta name="rolicraft-build" content="2026-12-12-relay-anywhere">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -6081,6 +6081,9 @@ function initAppMode() {
   // A relay file is optional and never blocks anything: warm the cache in the background so a
   // later room already has it, and if it never arrives STUN alone still covers the same Wi-Fi.
   setTimeout(() => { try { iceEnsureLoaded(); } catch (e) { } }, 3000);
+  // Mint the relay credential in the background too. It costs one HMAC, and having it ready
+  // is what lets a friend on the other side of the country reach you.
+  setTimeout(() => { try { iceEnsureMetered(); } catch (e) { } }, 1500);
   // let the title screen paint first, then quietly look for a newer build on the server
   setTimeout(() => { try { checkRemoteBuild(); } catch (e) { } }, 2500);
   // keep the screen awake while playing: an installed game should not dim mid-session
@@ -8941,6 +8944,55 @@ function iceMerge(extra) {
   });
   return base;
 }
+// ---------------------------------------------------------------- Metered open relay
+// Metered retired the shared *static* login (openrelayproject/openrelayproject) that every
+// tutorial still copies. What replaced it is a shared-secret scheme: the username is
+// "<expiry>:rolicraft", and the credential is base64(HMAC-SHA1(secret, username)). That is
+// computable in the browser with WebCrypto, needs no account and no server, and gives a
+// working relay for long-distance play.
+//
+// The secret below is Metered's published demo secret for the open relay: it is public, not
+// a secret of ours, and it can only mint short-lived relay credentials. To use your own
+// Metered account, override window.__rolicraftTurn = { secret, urls } before this runs.
+const METERED_SECRET = 'openrelayprojectsecret';
+const METERED_HOST = 'staticauth.openrelay.metered.ca';
+const METERED_URLS = [
+  'turn:' + METERED_HOST + ':80',
+  'turn:' + METERED_HOST + ':443',
+  'turn:' + METERED_HOST + ':443?transport=tcp',
+  'turns:' + METERED_HOST + ':443?transport=tcp'
+];
+function icB64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+// Resolve a signed relay credential, or null when WebCrypto is unavailable (an insecure
+// origin). Callers must cope with null: STUN-only still works on the same Wi-Fi.
+async function iceMeteredCredential(ttlSec) {
+  try {
+    const cfg = (window.__rolicraftTurn || {});
+    const secret = cfg.secret || METERED_SECRET;
+    const ttl = Math.max(3600, (ttlSec || 43200));      // Metered wants >= 1h; 12h by default
+    const user = (Math.floor(Date.now() / 1000) + ttl) + ':rolicraft';
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret),
+      { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(user));
+    return { username: user, credential: icB64(new Uint8Array(sig)) };
+  } catch (e) { return null; }
+}
+let iceMetered = null;             // cached { servers } once credentials have been minted
+async function iceEnsureMetered() {
+  if (iceMetered) return iceMetered;
+  const cred = await iceMeteredCredential();
+  if (!cred) return null;                            // insecure origin: no WebCrypto
+  const urls = (window.__rolicraftTurn && window.__rolicraftTurn.urls) || METERED_URLS;
+  iceMetered = [{ urls: urls, username: cred.username, credential: cred.credential }];
+  NET_ICE_SERVERS = iceMerge(iceConfigFromStorage()).concat(
+    iceMetered.map(r => ({ urls: r.urls, username: r.username, credential: r.credential })));
+  updateIceDebug();
+  return iceMetered;
+}
 function iceConfigFromStorage() {
   try { const v = store.get(ICE_RELAY_KEY); if (v) return v; } catch (e) { }
   try { if (window.__rolicraftIce) return window.__rolicraftIce; } catch (e) { }
@@ -8963,6 +9015,35 @@ function updateIceDebug() {
     if (!window.__dbg) return;
     const turnCount = NET_ICE_SERVERS.filter(s => String(s.urls).indexOf('turn') >= 0).length;
     window.__dbg.ice = { servers: NET_ICE_SERVERS.length, relays: turnCount };
+    window.__dbg.iceServers = () => NET_ICE_SERVERS;
+    window.__dbg.mintRelay = () => iceMeteredCredential();
+    // Self-test for "can a friend in another city reach me?" - run in the browser console.
+    // It asks the browser's own ICE agent for a relay candidate with the policy forced to
+    // 'relay', which is the only path that crosses two carrier-grade NATs. Zero relay
+    // candidates means the relay is unreachable from THIS network, and no amount of retrying
+    // in the game will fix it.
+    window.__dbg.testRelay = async (ms) => {
+      try { await iceEnsureMetered(); } catch (e) { }
+      const relays = NET_ICE_SERVERS.filter(sv => String(sv.urls).indexOf('turn') >= 0);
+      if (!relays.length) return { ok: false, why: 'no relay configured' };
+      const pc = new RTCPeerConnection({ iceServers: relays, iceTransportPolicy: 'relay' });
+      const got = [];
+      pc.onicecandidate = e => {
+        if (e.candidate && / typ relay /.test(e.candidate.candidate)) got.push(e.candidate.candidate.split(' ')[4]);
+      };
+      pc.createDataChannel('probe');
+      const off = await pc.createOffer();
+      await pc.setLocalDescription(off);
+      await new Promise(r => setTimeout(r, ms || 12000));
+      const state = pc.iceGatheringState;
+      try { pc.close(); } catch (e) { }
+      return {
+        ok: got.length > 0, relayCandidates: got.length, sample: got.slice(0, 3),
+        gathering: state, relayUrls: [].concat(relays[0].urls),
+        why: got.length ? 'a relay port is reachable' : 'no relay answered - this network blocks the relay'
+      };
+    };
+
   } catch (e) { }
 }
 // Built on each attempt, not once at parse time: the relay list may arrive from
@@ -9098,7 +9179,14 @@ function mpGo() {
   const st = (($('mp_seed') || {}).value || '').trim();
   if (!st) { toast('Enter a seed', 2.5); return; }
   enterLandscape();
-  joinSeedWorld('survival', seedFromText(st), st);
+  const start = () => joinSeedWorld('survival', seedFromText(st), st);
+  // The no direct path case (two different networks) needs the relay, and the relay needs its
+  // credential. Give it a short moment to land, but never make the player wait on it: after a
+  // second and a half the room is claimed with whatever ICE list we have.
+  let started = false;
+  const go = () => { if (started) return; started = true; start(); };
+  setTimeout(go, 1500);
+  Promise.resolve(iceEnsureMetered()).then(go).catch(go);
 }
 // Singleplayer: a plain offline world, no room
 function startSolo(seed, label) {

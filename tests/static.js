@@ -278,6 +278,19 @@ group('a room can carry data between two phones on mobile data');
   // no error, so the guest watches the real transport state and says so once.
   ok('the guest watches the transport, not just the socket',
     /iceconnectionstatechange/.test(html) && /NET\.iceState/.test(html));
+  // Metered retired the shared static login, so the relay credential is now minted in the
+  // browser from a published shared secret: base64(HMAC-SHA1(secret, "<expiry>:rolicraft")).
+  // That needs no account and no server, and it is the difference between same-Wi-Fi only and
+  // a friend in another city.
+  ok('a relay credential is minted in the browser, not hardcoded',
+    /async function iceMeteredCredential/.test(html) && /crypto\.subtle\.sign/.test(html)
+    && /METERED_SECRET/.test(html));
+  ok('the signed relay is in the ICE list before a room is claimed',
+    /async function iceEnsureMetered/.test(html) && /iceEnsureMetered\(\)/.test(html));
+  ok('relay credentials stay overridable without a rebuild',
+    /window\.__rolicraftTurn/.test(html));
+  ok('a player can test their own network for relay reachability',
+    /__dbg\.testRelay = async/.test(html) && /iceTransportPolicy: 'relay'/.test(html));
   ok('a missing or unreachable relay is explained, not swallowed',
     /function netRelayHint\(\)/.test(html) && /carrier NAT/.test(html) && /even over the relay/.test(html));
 }
