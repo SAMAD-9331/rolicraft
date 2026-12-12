@@ -43,6 +43,26 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### The seed is the room password
+
+Create a world as `Dragon` and a friend who types `Dragon` on the **Multiplayer** screen joins
+that exact world: same terrain, and the host's builds arrive with the join snapshot.
+
+That was not true before: `Create New World` called `startSolo()`, which opened a **roomless**
+world. The seed generated the terrain, so both players stood in *similar* ground, but there was
+no room for a friend to find — they were alone and believed multiplayer was broken.
+
+Now every world is also a room, addressed by its seed (`netCurrentRoomId()`):
+
+- creating a world claims the room for its seed, so the seed doubles as the password
+- `Dragon`, `dragon` and ` DRAGON ` fold to one number (`-1323778541`) and therefore one room
+- if the network is down, the world still opens as a plain offline world — `netFail()` keeps
+  `Create New World` from ever leaving the player on a dead screen
+
+Verified with two real browsers and the real UI: A created `Dragon` and placed 4 blocks, B typed
+`dragon` on the Multiplayer screen — B landed in the same room and **saw all 4 of A's blocks**.
+With the network cut before creating a world, the world still opened (`○ Offline · no network`).
+
 ### Many worlds, each with a name
 
 Every world used to live in **one** storage slot (`bc2_world`), so creating a new world quietly
