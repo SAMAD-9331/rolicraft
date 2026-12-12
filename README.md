@@ -43,6 +43,29 @@ https://samad-9331.github.io/rolicraft/?seed=Dragon#seed=-1323778541
   hashing ever changes.
 - Manual joining also works from the **Multiplayer** screen: enter the same seed to join that room.
 
+### Opening a room over a world you already stand in also opens the game
+
+New seeds worked; saved worlds stuck on "Connecting". The difference is `loading`:
+
+- a **new seed** reaches `netStartWorld()` with the world not built, so `newWorld()` runs, the
+  loader builds terrain, and the loader's finish path calls `setState('play')`
+- a **saved world** reaches it with the world already up and `loading` already `false`, so
+  `netStartWorld()` published the room and returned — and **nothing ever called `setState('play')`**
+
+The result was the worst kind of stuck: the room really existed and the status line said
+`Room: 222 · Online: 1 Player`, so nothing looked broken, but the screen never left the world
+menu. Measured before the fix: `state = "wm"` for 24 s straight.
+
+`netEnterWorld()` now does the part that publishing a room does not do — leave the menu screen,
+hide the loader, start the room auto-save, and take the pointer lock. It is called wherever a room
+is opened over a world that is already live:
+
+- `netStartWorld()` when the world for this seed is already up and finished
+- `netBecomeHost()`
+- the reclaimed-room path
+
+Measured after the fix: `state = "play"` at **1.5 s**, host, correct seed.
+
 ### The signalling socket probe looks at the right object
 
 PeerJS keeps a `Socket` wrapper on `peer.socket` and the real WebSocket on `peer.socket._socket`.

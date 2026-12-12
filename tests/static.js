@@ -168,6 +168,23 @@ ok('joining says it is receiving the world, not just "Building terrain"',
 // - always true. Nine seconds into every slow start the game destroyed a perfectly healthy
 // signalling socket and fell back to a random-suffix id that no guest ever dials. That is
 // "stuck on Connecting".
+/* ---------------------------------------- opening a room must also open the game */
+// Puting a room around a world the player is ALREADY standing in is not the same as opening the
+// game. The saved-world path arrives with the world up and `loading` already false, so
+// netStartWorld() published the room and returned - and setState('play') never ran. The status
+// line said "Room: 222 · Online: 1 Player" while the screen stayed on the world menu. That is
+// the saved-world "stuck on Connecting" report: new seeds worked, saved worlds did not.
+group('opening a room over a live world also enters the game');
+ok('netEnterWorld exists and changes the screen',
+  /function netEnterWorld\(\)/.test(html) && /setState\('play'\);/.test(html) &&
+  /if \(state === 'title' \|\| state === 'wm' \|\| state === 'wcs' \|\| state === 'mpm' \|\| state === 'load'\)/.test(html));
+ok('netStartWorld enters the world when it is already up',
+  /if \(!loading\) \{\s*netWorldReady\(\);\s*\/\/ already finished[\s\S]{0,120}?netEnterWorld\(\);/.test(html));
+ok('becoming the host enters the world',
+  /netStartWorld\(\);\s*netEnterWorld\(\);\s*netStatusShow\(''\)/.test(html));
+ok('winning a reclaimed room enters the world',
+  /netStartWorld\(\);\s*netEnterWorld\(\);\s*netStatusShow\(''\);\s*try \{ toast\('Seed/.test(html));
+
 group('the socket probe looks at the real WebSocket');
 ok('netProbeSocket unwraps the PeerJS socket wrapper',
   /function netProbeSocket\(p\) \{[\s\S]{0,700}?s\._socket \|\| \(s\.socket && s\.socket\._socket\)/.test(html) &&
