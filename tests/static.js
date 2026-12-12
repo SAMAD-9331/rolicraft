@@ -75,10 +75,25 @@ group('saved worlds can be played with friends');
 // My World used to always open a roomless world; now it opens the public room, EXCEPT when
 // the save on this device belongs to a private seed. That exception exists so a player who
 // built a private world does not land in the public one and think their builds were wiped.
+// Play now goes through one decision point, so the button and the card can never disagree
+// about what "Play" means.
+ok('Play is decided in exactly one place',
+  /function playFromMenu\(\)/.test(html)
+  && /tap\('w_card', playFromMenu\)/.test(html));
 ok('My World opens the public room, but never swallows a private save',
-  /tap\('w_card'[\s\S]{0,1400}?store\.get\('bc2_world'\)[\s\S]{0,600}?savedSeed !== PUBLIC_SEED[\s\S]{0,600}?netReset\(NET\.token\)[\s\S]{0,400}?startPublic\(\)/.test(html));
+  /function playFromMenu\(\)[\s\S]{0,1600}?store\.get\('bc2_world'\)[\s\S]{0,700}?savedSeed !== PUBLIC_SEED[\s\S]{0,700}?netReset\(NET\.token\)[\s\S]{0,400}?setState\('play'\)[\s\S]{0,400}?publicOn\(\)[\s\S]{0,200}?startPublic\(\)/.test(html));
 ok('a private save still opens exactly as before',
-  /savedSeed !== PUBLIC_SEED[\s\S]{0,500}?setState\('play'\)/.test(html));
+  /savedSeed !== PUBLIC_SEED[\s\S]{0,600}?setState\('play'\)/.test(html));
+// Public ON/OFF: the switch a player uses to meet others, or to be left alone in the same
+// terrain. OFF must never join a room - a roomless world is the whole point of the switch.
+ok('the Play screen has a Public ON/OFF switch',
+  /id="w_pub"[^>]*>Public: /.test(html) && /tap\('w_pub'/.test(html));
+ok('Public OFF opens the same terrain and joins no room',
+  /if \(publicOn\(\)\) \{ startPublic\(\); return; \}[\s\S]{0,220}?startSolo\(PUBLIC_SEED\)/.test(html));
+ok('the switch defaults to ON so opening the site still meets everybody',
+  /function publicOn\(\)[\s\S]{0,320}?v === null[\s\S]{0,120}?true/.test(html));
+ok('the label is refreshed whenever the Play screen opens',
+  /if \(s === 'wm'\)[\s\S]{0,200}?publicLabel\(\)/.test(html));
 ok('netStartWorld keeps an existing world',
   /function netStartWorld\(\)[\s\S]{0,500}?SEED === NET\.seed[\s\S]{0,300}?netWorldReady\(\)/.test(html));
 ok('newWorld restores the matching save',
