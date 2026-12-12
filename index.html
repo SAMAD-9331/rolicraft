@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-banner-fix">
+<meta name="rolicraft-build" content="2026-12-12-count-fix">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -9280,6 +9280,29 @@ function netStatusShow(extra) {
   netStatus(s, true);
 }
 function netStatusTick() { if (NET.role && !NET.syncing) netStatusShow(''); }
+// A guest's count comes from the host's 'st' broadcast, and the HUD text is rebuilt only every
+// quarter second from netOnlineCount(). Both are fine on their own, but a guest that just joined
+// shows a stale "1 Player" until the next tick, which looks like the join half-failed. Push the
+// new count into the HUD the moment the host sends it.
+function netApplyCount(n) {
+  const v = n | 0;
+  if (v <= 0 || v >= 1000) return;
+  NET.remoteCount = v;
+  try { netStatusShow(''); } catch (e) { }
+  try { refreshHudNow(); } catch (e) { }
+}
+// Rebuild the HUD text immediately instead of waiting for the quarter-second tick.
+function refreshHudNow() {
+  try {
+    const el = $('dbg'); if (!el) return;
+    let s = netHudLine() + '\n';
+    if (NET.role === 'host') s += 'Hosting\n';
+    else if (NET.role === 'client') s += 'Joined\n';
+    if (OPT.coords || debugOn) s += 'Position: ' + Math.floor(P.x) + ', ' + Math.floor(P.y) + ', ' + Math.floor(P.z) + '\nBiome: ' + W.BIOME_NAMES[W.biomeAt(Math.floor(P.x), Math.floor(P.z))] + '\n';
+    if (el.dataset.err) s += el.dataset.err;
+    if (el.textContent !== s) el.textContent = s;
+  } catch (e) { }
+}
 // turn any seed text into a clean PeerJS room id: rolicraft-seed-123
 // The room id must be a one-to-one encoding of the numeric seed. It used to sanitize the
 // number as free text, which stripped the minus sign: seed 5 and seed -5 produced the SAME
@@ -10010,7 +10033,7 @@ function netClientData(d, token) {
     return;
   }
   if (t === 'b') { netApplyBlock(d.x | 0, d.y | 0, d.z | 0, d.v | 0); return; }
-  if (t === 'st') { const n = d.n | 0; if (n > 0 && n < 1000) NET.remoteCount = n; if (typeof d.time === 'number' && isFinite(d.time) && NET.ready) { try { dayTime = d.time; } catch (e) { } } netStatusTick(); return; }
+  if (t === 'st') { netApplyCount(d.n); if (typeof d.time === 'number' && isFinite(d.time) && NET.ready) { try { dayTime = d.time; } catch (e) { } } netStatusTick(); return; }
   if (t === 'chat') {
     const who = String(d.name || 'Host').slice(0, 16), tx = String(d.text || '').slice(0, 120);
     netChatLine(who, tx);
