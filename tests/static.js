@@ -93,6 +93,21 @@ ok('the worker tells open windows to reload',
 const buildStamp = (html.match(/content="(\d{4}-\d{2}-\d{2}-[a-z0-9-]+)"/) || [])[1];
 ok('the page carries a build stamp', !!buildStamp, String(buildStamp));
 
+/* ---------------------------------------------------------------- the seed is the room password */
+// A world created from "Create New World" was a SOLO world: no room, so a friend who typed the
+// same seed found nothing. Every world is a room now, addressed by its seed, which is what makes
+// the seed a password.
+group('a created world is a room, and its seed is the password');
+ok('creating a world joins its room instead of going solo',
+  /function startWorldRoom\(seed, label\)/.test(html) && /joinSeedWorld\('survival', seed, label\)/.test(html));
+ok('the old solo entry point now opens a room',
+  /function startSolo\(seed, label\) \{ startWorldRoom\(seed, label\); \}/.test(html));
+ok('the room is still addressed by the seed alone',
+  /function netCurrentRoomId\(\)[\s\S]{0,220}?netRoomId\(NET\.seed\)/.test(html));
+ok('a dead network still leaves a playable world',
+  /function netFail\(reason\)[\s\S]{0,1800}?newWorld\(mode === 'creative'/.test(html)
+  && /Multiplayer unavailable/.test(html));
+
 /* ---------------------------------------------------------------- telling the failures apart */
 // "Multiplayer doesn't work" has three very different causes (signalling, nobody hosting, no
 // path between the two networks) and on a phone they look identical. One command must name
@@ -166,7 +181,8 @@ ok('a world is loaded only from its own seed slot',
 ok('creating a world no longer claims to replace the old one',
   !/Replace saved world\? Tap again/.test(html));
 ok('the seed screen passes the typed seed as the world name',
-  /startSolo\(seedFromText\(txt\), txt \|\| null\)/.test(html));
+  /startSoloNamed\(seedFromText\(txt\), txt \|\| null\)/.test(html)
+  && /function startSoloNamed[\s\S]{0,220}?worldRemember\(seed, label\)/.test(html));
 ok('setMode honours creative',
   /function setMode\(m\) \{[\s\S]{0,300}?m === 'creative'/.test(html) &&
   !/function setMode\(m\) \{\s*m = 'survival'/.test(html));

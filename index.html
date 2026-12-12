@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-doctor">
+<meta name="rolicraft-build" content="2026-12-12-seed-password">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -7356,7 +7356,7 @@ function bindInput() {
       else if (e.code === 'Enter' && activeEl.id === 'seed_input') {
         e.preventDefault(); activeEl.blur();
         const txt = (activeEl.value || '').trim();
-        startSolo(seedFromText(txt), txt || null);
+        startSoloNamed(seedFromText(txt), txt || null);
       }
       return;
     }
@@ -7584,7 +7584,7 @@ function bindInput() {
     // The typed seed names the world, and each seed gets its own save slot, so creating a
     // new world no longer replaces the last one.
     const txt = ($('seed_input').value || '').trim();
-    startSolo(seedFromText(txt), txt || null);
+    startSoloNamed(seedFromText(txt), txt || null);
   });
   tap('t_opt', () => openOpts('title'));
   tap('t_skin', () => openSkinViewer());
@@ -9399,10 +9399,26 @@ function startPublic() {
   Promise.resolve(iceEnsureMetered()).then(go).catch(go);
 }
 // Singleplayer: a plain offline world, no room
-function startSolo(seed, label) {
-  try { netReset(NET.token); } catch (e) { }
+// Every world is also a room, addressed by the seed. That is what makes the seed a password:
+// create a world as "Dragon", and a friend who types "Dragon" on the Multiplayer screen joins
+// that same world - same terrain, same builds (the host owns them and sends them on join).
+// It falls back to a plain offline world only when the network is down, so "Create New World"
+// can never leave the player staring at a dead screen.
+function startWorldRoom(seed, label) {
   enterLandscape();
-  newWorld('survival', seed, label);
+  const start = () => joinSeedWorld('survival', seed, label);
+  let started = false;
+  const go = () => { if (started) return; started = true; start(); };
+  setTimeout(go, 1500);                       // never make Play wait on the relay
+  Promise.resolve(iceEnsureMetered()).then(go).catch(go);
+}
+// Kept as the name the older call sites use; a world is a room now.
+function startSolo(seed, label) { startWorldRoom(seed, label); }
+// A world's name must reach the room too: the seed screen's label is what the world list shows,
+// and a world created by tapping Play has no label at all.
+function startSoloNamed(seed, label) {
+  try { if (label) worldRemember(seed, label); } catch (e) { }
+  startWorldRoom(seed, label);
 }
 
 // ---------------------------------------------------------------- invite links
