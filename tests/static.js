@@ -678,6 +678,22 @@ group('the filter shader declares every uniform it uses');
     /u\.uVib\.value = sh\.vib \|\| 0/.test(html));
 }
 
+group('rain is one generated 1.50 s loop');
+{
+  // The user asked for a single rain sound, exactly 1.50 s, with the rest removed.
+  ok('there is exactly one rain sound', /rain:\s*1\s*,/.test(html) && !/rain:\s*2\s*,/.test(html));
+  ok('the generated rain runs 1.50 s', /rain:\s*1\.5\s*,/.test(html));
+  ok('every recorded rain sample is gone',
+    !/rain_\d+\s*:\s*"/.test(html) && !/VBUF\['rain_'/.test(html) && !/VBUF\.rain_1/.test(html));
+  ok('the rain loop is the whole buffer, start to end',
+    /rainSrc\.loopStart = 0; rainSrc\.loopEnd = rainSrc\.buffer\.duration/.test(html));
+  // A seamless loop cannot start or stop inside a wave: the bed is harmonic over the buffer.
+  ok('the rain bed is periodic over the loop, so the seam does not click',
+    /for \(let m = 1; m <= RAIN_H; m\+\+\)/.test(html) && /Math\.sin\(2 \* Math\.PI \* m \* t \/ dur \+ RAIN_PH\[m - 1\]\)/.test(html));
+  ok('the rain level is normalised instead of clipping',
+    /v \*= \.075;/.test(html));
+}
+
 /* ------------------------------------------------------------------ summary */
 console.log('\n' + (failures ? failures + ' CHECK(S) FAILED' : 'ALL STATIC CHECKS PASSED'));
 process.exit(failures ? 1 : 0);

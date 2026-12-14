@@ -3,6 +3,36 @@
 Browser-based Rolicraft game with **seed-based multiplayer** — no server of our own, just PeerJS/WebRTC.
 
 
+
+## Baarish ki awaaz: ek sound, 1.50 second, seamless loop
+
+Pehle rain ke **chaar recordings** (`rain_1`..`rain_4`, har ek 2.006 s) the aur `rainAudio()` unme se
+random ek chunta tha, phir **0.03 s andar** loop karta tha. Isse seam par click sunai deta tha.
+
+Ab **ek hi generated rain** hai:
+
+- `SND_FAMS.rain = 1` — koi variant nahi, koi random pick nahi.
+- `durs.rain = 1.5` — buffer **exactly 1.500 s**, 22050 Hz, 33075 samples.
+- Loop **poora buffer** (`loopStart 0` → `loopEnd duration`), 0.03 s ka andar ka cut hata diya.
+- Saare chaar recordings **delete** — page se 40 KB base64 hat gaya, aur `VCNT.rain` ka random
+  selector bhi gaya.
+
+Seam par click na aaye, iske liye buffer ko **circle** ki tarah banaya: 44 harmonic partials jinke
+periods 1.5 s ko poora-pooora divide karte hain, aur do slow gusts (1 aur 2 cycles per loop). Iska
+matlab hai ki aakhri sample theek pehle sample mein beh jata hai — na koi fade-in, na fade-out.
+
+Measured in the browser on the real `AudioBuffer`:
+
+| | value |
+|---|---|
+| duration | **1.5000 s** (33075 / 22050) |
+| seam step | 0.000130 — 85th percentile of all steps (p99 = 0.000215) |
+| seam 2nd difference | 0.4x the typical value — smoother than the buffer's own interior |
+| RMS / peak | 0.049 / **0.138** (pehle peak 1.0 tha, yani clipping) |
+
+`tests/static.js` chaar guards rakhta hai: ek hi rain family, 1.5 s duration, koi `rain_N` sample
+nahi, aur poora-buffer loop.
+
 ## Ek hi look: Vivid (Off ya Vivid)
 
 Shader list sirf **Off** aur **Vivid** dikhati hai — Cinematic, Golden Hour, Dreamy Glow,
