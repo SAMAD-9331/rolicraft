@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-remote-fx">
+<meta name="rolicraft-build" content="2026-12-12-vivid-look">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -2804,7 +2804,11 @@ function saveOpt() {
 }
 if (!OPT.shInit) { OPT.shader = 'vivid'; OPT.shInit = 1; saveOpt(); }
 // enable a shader once for everyone — but never force the heavy RT path on phones/tablets (it can black-screen weak GPUs)
-if (!OPT.shInit3) { OPT.shader = MOBILE ? 'vivid' : 'high'; OPT.shInit3 = 1; saveOpt(); }
+if (!OPT.shInit3) { OPT.shader = 'vivid'; OPT.shInit3 = 1; saveOpt(); }
+// A save made before the list was trimmed can still name a removed filter (high, noir, ...). Anything
+// that is not 'off' is promoted to vivid, which is also the fallback when a GPU rejects post-processing.
+// (checked against a literal list: SHADERS is a const declared further down, so touching it here would throw)
+if (OPT.shader !== 'off' && OPT.shader !== 'vivid') { OPT.shader = 'vivid'; saveOpt(); }
 
 function loadImg(src) {
   return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('image load failed')); im.src = src; });
@@ -10913,15 +10917,16 @@ function frame(now) {
   afterDraw(frame);
 }
 // ------------------------------------------------------------------ Rolicraft shaders (post-processing)
+// Two looks only: Off, or Vivid. Vivid is the stylized grade from rolicraft-look.js layered on top of
+// the old vivid numbers, so both effects land together instead of one replacing the other:
+//   saturation 1.38 * 1.18 = 1.6284   contrast 1.08 * 1.06 = 1.1448   warmth 0.045 (red +4.5%, blue -2.475%)
+// Saturation and contrast multiply, so applying them in one pass is the same as running both in series.
+// The previous list (Cinematic / Golden Hour / Dreamy Glow / Cold Frost / Retro Pixel / Noir) is gone
+// on purpose - the game now has a single signature look.
+const ROLI_WARMTH = 0.045;
 const SHADERS = {
   off: { n: 'Off' },
-  vivid: { n: 'Vivid', sat: 1.38, con: 1.08, vig: 0.15, bloom: 0.15 },
-  cinematic: { n: 'Cinematic', sat: 0.95, con: 1.22, tint: [1.05, 1.0, 0.92], vig: 0.5, bloom: 0.22 },
-  sunset: { n: 'Golden Hour', sat: 1.18, con: 1.08, tint: [1.14, 0.98, 0.8], vig: 0.28, bloom: 0.3 },
-  dream: { n: 'Dreamy Glow', sat: 1.2, bri: 1.05, vig: 0.2, bloom: 0.75 },
-  frost: { n: 'Cold Frost', sat: 0.9, con: 1.1, tint: [0.88, 1.0, 1.15], vig: 0.3, bloom: 0.2 },
-  retro: { n: 'Retro Pixel', sat: 1.25, con: 1.12, vig: 0.3, pix: 3, scan: 0.25 },
-  noir: { n: 'Noir', sat: 0, con: 1.3, vig: 0.55, bloom: 0.1 }
+  vivid: { n: 'Vivid', sat: 1.6284, con: 1.1448, vig: 0.15, bloom: 0.15, tint: [1 + ROLI_WARMTH, 1, 1 - ROLI_WARMTH * 0.55] }
 };
 function renderShaderList() {
   $('shl').innerHTML = Object.keys(SHADERS).map(k => '<div class="btn half' + (OPT.shader === k ? ' dn' : '') + '" data-s="' + k + '">' + SHADERS[k].n + '</div>').join('');
@@ -10961,11 +10966,16 @@ function ppBegin(sh) {
 function ppEnd() { if (ppUltra) { ultraEnd(); return; } R.setRenderTarget(null); R.clear(); R.render(ppScene, ppCam); }
 
 // ====== REAL SHADERS: depth-based SSAO, screen-space sun shadows, god rays, bloom, ACES tone mapping ======
+// Kept in the file because the pipeline is still complete and tested, but no longer offered in the
+// Shaders menu: the game shows one signature look (Vivid), so the RT filters have no list entry.
+// ppResolve() therefore never returns an rt filter and the ultra path stays dormant.
+/**
 const SHADERS_RT = {
   ultra: { n: 'Ultra RTX', rt: 1, ao: 14, sh: 24, res: 1, rays: 1, bloom: 0.8, exp: 1.3, sat: 1.12, con: 1.06, vig: 0.22, sharp: 0.25 },
   high: { n: 'High (PC)', rt: 1, ao: 8, sh: 14, res: 0.5, rays: 0.6, bloom: 0.6, exp: 1.25, sat: 1.1, con: 1.05, vig: 0.2, sharp: 0.2 }
 };
 { const old = Object.assign({}, SHADERS); for (const k in old) delete SHADERS[k]; SHADERS.off = old.off; SHADERS.ultra = SHADERS_RT.ultra; SHADERS.high = SHADERS_RT.high; for (const k in old) if (k !== 'off') SHADERS[k] = old[k]; }
+*/
 let ppUltra = false, ppFx = null, ppUM = null, ppUScene = null, ppUQuad = null, ppUCam = null, ppFail = false;
 const _sv = new THREE.Vector3(), _sp = new THREE.Vector3();
 var ppDisabled = false; // session kill-switch for post-processing (hoisted var: early frames can't hit TDZ)

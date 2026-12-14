@@ -616,6 +616,42 @@ group('the player is drawn once');
     /function netApply\(m\)[\s\S]{0,420}?m\.id === netSelfId\(\)\) return/.test(html));
 }
 
+/* ------------------------------------------------------------------ the one signature look */
+group('shaders: Off or Vivid, and Vivid carries both grades');
+{
+  // The user asked for the Vivid filter only, keeping the uploaded stylized look (from
+  // rolicraft-look.js) and the old Vivid numbers *together* rather than one replacing the other.
+  const list = html.slice(html.indexOf('const SHADERS = {'), html.indexOf('function renderShaderList'));
+  ok('the shader menu offers exactly Off and Vivid',
+    /off:\s*\{\s*n:\s*'Off'\s*\}/.test(list) && /vivid:\s*\{\s*n:\s*'Vivid'/.test(list)
+    && !/cinematic|sunset|dream|frost|retro|noir/.test(list));
+  // 1.38 * 1.18 and 1.08 * 1.06 - multiplied, so one pass matches running both in series.
+  ok('vivid saturates with both grades multiplied, not replaced',
+    /vivid:[^}]*sat:\s*1\.6284/.test(list) && /vivid:[^}]*con:\s*1\.1448/.test(list));
+  ok('vivid carries the uploaded look warmth',
+    /const ROLI_WARMTH = 0\.045/.test(html) && /tint:\s*\[1 \+ ROLI_WARMTH, 1, 1 - ROLI_WARMTH \* 0\.55\]/.test(list));
+  // The RT pipeline stays in the file (it is wired and tested) but must be commented out of the
+  // shader table, otherwise renderShaderList would show Ultra RTX / High (PC) again.
+  ok('the heavy RT filters stay out of the shader table',
+    (function () {
+      // Walk backwards from SHADERS_RT to the nearest /* that is not already closed: if the table is
+      // inside a block comment it can never be assigned into SHADERS, so the menu stays at two entries.
+      const a = html.indexOf('const SHADERS_RT');
+      if (a < 0) return false;
+      const before = html.slice(0, a);
+      const open = before.lastIndexOf('/*'), prevClose = before.lastIndexOf('*/');
+      if (open < 0 || open < prevClose) return false;            // not inside a block comment -> still live
+      const close = html.indexOf('*/', a);
+      if (close < 0) return false;
+      const block = html.slice(open, close);
+      return /SHADERS\.ultra = SHADERS_RT\.ultra/.test(block);
+    })());
+  ok('a save naming a removed filter lands on vivid, never on a missing entry',
+    /if \(OPT\.shader !== 'off' && OPT\.shader !== 'vivid'\) \{ OPT\.shader = 'vivid'; saveOpt\(\); \}/.test(html));
+  ok('vivid is the default on every device, phone or PC',
+    /OPT\.shader = 'vivid'; OPT\.shInit3 = 1;/.test(html) && !/MOBILE \? 'vivid' : 'high'/.test(html));
+}
+
 /* ------------------------------------------------------------------ summary */
 console.log('\n' + (failures ? failures + ' CHECK(S) FAILED' : 'ALL STATIC CHECKS PASSED'));
 process.exit(failures ? 1 : 0);

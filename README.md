@@ -2,6 +2,23 @@
 
 Browser-based Rolicraft game with **seed-based multiplayer** — no server of our own, just PeerJS/WebRTC.
 
+
+## Ek hi look: Vivid (Off ya Vivid)
+
+Shader list ab sirf **Off** aur **Vivid** dikhati hai — Cinematic, Golden Hour, Dreamy Glow,
+Cold Frost, Retro Pixel aur Noir hata diye gaye hain, aur PC par pehle jo "High (PC)" default tha
+wo bhi. Vivid ab do grades **ek saath** lagata hai: purane Vivid ke numbers (saturation 1.38,
+contrast 1.08) aur `rolicraft-look.js` wala stylized grade (saturation 1.18, contrast 1.06,
+warmth 0.045). Saturation aur contrast multiply hote hain, isliye ek hi pass mein
+**sat 1.6284 / con 1.1448** aur tint `[1.045, 1, 0.97525]` — dono effects series mein chalane ke barabar.
+
+Purane save mein agar `high` ya koi hataya hua filter likha ho, wo load par apne aap **Vivid**
+ban jata hai (color list check literal hai, kyunki `SHADERS` us line se neeche declare hota hai).
+RT pipeline (SSAO/shadows/god rays) file mein maujood aur tested hai, par menu mein offer nahi hoti.
+
+Measured on the 420x860 phone viewport, same seed and camera: saturation 0.476 (Off) -> 0.810
+(Vivid), i.e. **+70%**, and red/blue ratio 0.992 -> 1.212, i.e. visibly warmer.
+
 ## Play
 
 Play online at https://samad-9331.github.io/rolicraft/. Every push to `main` automatically publishes the site to GitHub Pages; no build step is required.
