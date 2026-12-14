@@ -5,19 +5,32 @@ Browser-based Rolicraft game with **seed-based multiplayer** — no server of ou
 
 ## Ek hi look: Vivid (Off ya Vivid)
 
-Shader list ab sirf **Off** aur **Vivid** dikhati hai — Cinematic, Golden Hour, Dreamy Glow,
-Cold Frost, Retro Pixel aur Noir hata diye gaye hain, aur PC par pehle jo "High (PC)" default tha
-wo bhi. Vivid ab do grades **ek saath** lagata hai: purane Vivid ke numbers (saturation 1.38,
-contrast 1.08) aur `rolicraft-look.js` wala stylized grade (saturation 1.18, contrast 1.06,
-warmth 0.045). Saturation aur contrast multiply hote hain, isliye ek hi pass mein
-**sat 1.6284 / con 1.1448** aur tint `[1.045, 1, 0.97525]` — dono effects series mein chalane ke barabar.
+Shader list sirf **Off** aur **Vivid** dikhati hai — Cinematic, Golden Hour, Dreamy Glow,
+Cold Frost, Retro Pixel, Noir aur PC ka purana "High (PC)" default hata diye gaye hain.
+Vivid har device par default hai; jis save mein hataya hua filter likha ho wo load par Vivid ban jata
+hai, aur `off` ab bhi respect hota hai.
 
-Purane save mein agar `high` ya koi hataya hua filter likha ho, wo load par apne aap **Vivid**
-ban jata hai (color list check literal hai, kyunki `SHADERS` us line se neeche declare hota hai).
-RT pipeline (SSAO/shadows/god rays) file mein maujood aur tested hai, par menu mein offer nahi hoti.
+Vivid ek **vibrance** grade hai, flat saturation multiply nahi:
 
-Measured on the 420x860 phone viewport, same seed and camera: saturation 0.476 (Off) -> 0.810
-(Vivid), i.e. **+70%**, and red/blue ratio 0.992 -> 1.212, i.e. visibly warmer.
+    const VIVID_SAT = 1.62, VIVID_VIB = 1.28, VIVID_BRI = 1.075, VIVID_CON = 1.13;
+
+- `uVib` weak colours ko zyada boost karta hai (`(1 - chroma)` weighting), isliye mitti/bark/stone
+  garam hote hain aur pehle se tez greens clip nahi hoti. Isi se cheez "rich" lagti hai, "neon" nahi.
+- `VIVID_BRI` saturation ke saath aane wali darkening ko rokta hai.
+- `rolicraft-look.js` ke numbers (1.18 sat, 1.06 con, 0.045 warmth) andar folded hain; stacked
+  values comments mein hain (1.38x1.18 = 1.6284, 1.08x1.06 = 1.1448).
+
+Measured at 420x860, same seed and camera, screenshots decoded (not GL readback):
+
+| | saturation | luminance | clipping |
+|---|---|---|---|
+| Off | 0.459 | 0.452 | 29.7% |
+| Vivid (flat sat, pehle) | 0.734 | 0.415 | 30.0% |
+| **Vivid (vibrance, ab)** | **0.767** | **0.427** | 30.0% |
+
+`node tests/static.js` ek guard rakhta hai jo pakadta hai ki har GLSL filter uniform declare ho —
+`uVib` pehle sirf JS uniforms object mein tha, GLSL mein nahi, isliye fragment shader compile fail
+hota tha aur har frame sirf sky-blue clear colour dikhta tha.
 
 ## Play
 

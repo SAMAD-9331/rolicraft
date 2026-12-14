@@ -625,9 +625,17 @@ group('shaders: Off or Vivid, and Vivid carries both grades');
   ok('the shader menu offers exactly Off and Vivid',
     /off:\s*\{\s*n:\s*'Off'\s*\}/.test(list) && /vivid:\s*\{\s*n:\s*'Vivid'/.test(list)
     && !/cinematic|sunset|dream|frost|retro|noir/.test(list));
-  // 1.38 * 1.18 and 1.08 * 1.06 - multiplied, so one pass matches running both in series.
-  ok('vivid saturates with both grades multiplied, not replaced',
-    /vivid:[^}]*sat:\s*1\.6284/.test(list) && /vivid:[^}]*con:\s*1\.1448/.test(list));
+  // Both grades are folded into named constants (so the stacked maths stays readable), then handed
+  // to the filter entry. Vivid must also carry a vibrance term - a plain saturation multiply was
+  // measured at +70% saturation and still read as "dull", which is the bug this fixes.
+  ok('vivid keeps both grades folded into one budget',
+    /VIVID_SAT = 1\.62/.test(html) && /vivid:[^}]*sat:\s*VIVID_SAT/.test(list)
+    && /vivid:[^}]*con:\s*VIVID_CON/.test(list) && /VIVID_CON = 1\.13/.test(html));
+  ok('vivid boosts weak colours more than strong ones (vibrance, not flat saturation)',
+    /VIVID_VIB = 1\.28/.test(html) && /vivid:[^}]*vib:\s*VIVID_VIB/.test(list)
+    && /if\(uVib>0\.\)\{[^}]*chroma[^}]*1\.\+\(uVib-1\.\)\*\(1\.-chroma\)/.test(html));
+  ok('vivid lifts brightness so saturation does not darken the scene',
+    /VIVID_BRI = 1\.075/.test(html) && /u\.uBri\.value = sh\.bri \|\| 1/.test(html));
   ok('vivid carries the uploaded look warmth',
     /const ROLI_WARMTH = 0\.045/.test(html) && /tint:\s*\[1 \+ ROLI_WARMTH, 1, 1 - ROLI_WARMTH \* 0\.55\]/.test(list));
   // The RT pipeline stays in the file (it is wired and tested) but must be commented out of the
@@ -650,6 +658,24 @@ group('shaders: Off or Vivid, and Vivid carries both grades');
     /if \(OPT\.shader !== 'off' && OPT\.shader !== 'vivid'\) \{ OPT\.shader = 'vivid'; saveOpt\(\); \}/.test(html));
   ok('vivid is the default on every device, phone or PC',
     /OPT\.shader = 'vivid'; OPT\.shInit3 = 1;/.test(html) && !/MOBILE \? 'vivid' : 'high'/.test(html));
+}
+
+group('the filter shader declares every uniform it uses');
+{
+  // uVib was added to the uniforms object but not to the GLSL declaration, so the fragment shader
+  // failed to compile and every filtered frame came out as bare sky-blue clear colour. A uniform
+  // that exists in JS but not in the shader is invisible until something actually draws.
+  const decl = html.match(/uniform float uSat[^;]*;/);
+  const used = (html.match(/\bu(Vib|Sat|Con|Bri|Vig|Bloom|Pix|Scan)\b/g) || []);
+  ok('the filter shader declares uVib alongside the others',
+    !!decl && /uSat,uVib,uCon,uBri,uVig,uBloom,uPix,uScan/.test(decl[0]));
+  ok('every filter uniform used in GLSL is declared',
+    ['uSat', 'uVib', 'uCon', 'uBri', 'uVig', 'uBloom', 'uPix', 'uScan'].every(u => {
+      const d = html.match(/uniform float [^;]*;/g) || [];
+      return d.some(line => line.replace(/^uniform float /, '').replace(';', '').split(',').map(t => t.trim()).includes(u));
+    }));
+  ok('the vibrance uniform is fed from the filter table',
+    /u\.uVib\.value = sh\.vib \|\| 0/.test(html));
 }
 
 /* ------------------------------------------------------------------ summary */
