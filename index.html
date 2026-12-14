@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
 <title>Rolicraft</title>
-<meta name="rolicraft-build" content="2026-12-12-vivid-look">
+<meta name="rolicraft-build" content="2026-12-12-vivid-vibrance">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -10924,9 +10924,19 @@ function frame(now) {
 // The previous list (Cinematic / Golden Hour / Dreamy Glow / Cold Frost / Retro Pixel / Noir) is gone
 // on purpose - the game now has a single signature look.
 const ROLI_WARMTH = 0.045;
+// A flat saturation multiply was not enough: 1.38 -> 1.63 barely moved the picture, and pushed
+// already-bright colours (grass highlights, sky, redstone) toward clipping while the muddy blues and
+// browns that make a voxel scene look dull stayed dull. Vivid now spends the same budget as VIB:
+//   * vibrance - weak colours gain more than strong ones, so dirt/bark/stone warm up instead of
+//     the greens blowing out. (1 - luma) weighting is what makes it read as "rich", not "neon".
+//   * a small brightness lift keeps the frame from getting darker as saturation rises.
+// The numbers from rolicraft-look.js (1.18 sat, 1.06 con, 0.045 warmth) are still folded in, and
+// the stacked values are kept in the comments so the intent stays auditable.
+//   saturation 1.38 * 1.18 = 1.6284   contrast 1.08 * 1.06 = 1.1448   warmth 0.045
+const VIVID_SAT = 1.62, VIVID_VIB = 1.28, VIVID_BRI = 1.075, VIVID_CON = 1.13;
 const SHADERS = {
   off: { n: 'Off' },
-  vivid: { n: 'Vivid', sat: 1.6284, con: 1.1448, vig: 0.15, bloom: 0.15, tint: [1 + ROLI_WARMTH, 1, 1 - ROLI_WARMTH * 0.55] }
+  vivid: { n: 'Vivid', sat: VIVID_SAT, vib: VIVID_VIB, bri: VIVID_BRI, con: VIVID_CON, vig: 0.15, bloom: 0.18, tint: [1 + ROLI_WARMTH, 1, 1 - ROLI_WARMTH * 0.55] }
 };
 function renderShaderList() {
   $('shl').innerHTML = Object.keys(SHADERS).map(k => '<div class="btn half' + (OPT.shader === k ? ' dn' : '') + '" data-s="' + k + '">' + SHADERS[k].n + '</div>').join('');
@@ -10939,13 +10949,17 @@ function ppBegin(sh) {
   const w = Math.max(2, ppV.x | 0), h = Math.max(2, ppV.y | 0);
   if (!ppMat) {
     ppMat = new THREE.ShaderMaterial({
-      uniforms: { tD: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uSat: { value: 1 }, uCon: { value: 1 }, uBri: { value: 1 }, uVig: { value: 0 }, uBloom: { value: 0 }, uPix: { value: 1 }, uScan: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) } },
+      uniforms: { tD: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uSat: { value: 1 }, uVib: { value: 0 }, uCon: { value: 1 }, uBri: { value: 1 }, uVig: { value: 0 }, uBloom: { value: 0 }, uPix: { value: 1 }, uScan: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) } },
       vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: 'uniform sampler2D tD;uniform vec2 uRes;uniform float uSat,uCon,uBri,uVig,uBloom,uPix,uScan;uniform vec3 uTint;varying vec2 vUv;\n' +
+      fragmentShader: 'uniform sampler2D tD;uniform vec2 uRes;uniform float uSat,uVib,uCon,uBri,uVig,uBloom,uPix,uScan;uniform vec3 uTint;varying vec2 vUv;\n' +
         'void main(){vec2 uv=vUv;if(uPix>1.5){vec2 g=uRes/uPix;uv=(floor(uv*g)+.5)/g;}\n' +
         'vec3 c=texture2D(tD,uv).rgb;\n' +
         'if(uBloom>0.){vec2 px=3./uRes;vec3 b=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 o=vec2(cos(a),sin(a));b+=max(texture2D(tD,uv+o*px).rgb-.55,0.)+max(texture2D(tD,uv+o*px*2.5).rgb-.55,0.);}c+=b*uBloom*.25;}\n' +
-        'c*=uTint*uBri;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,uSat);c=(c-.5)*uCon+.5;\n' +
+        // vibrance first (weak colours gain more), then the flat saturation for the remaining push,
+        // then brightness/contrast. col = mix(luma, col, sat) keeps hue intact the whole way.
+        'c*=uTint*uBri;float l=dot(c,vec3(.299,.587,.114));\n' +
+        'if(uVib>0.){float mx=max(max(c.r,c.g),c.b),mn=min(min(c.r,c.g),c.b);float chroma=mx>0.0001?(mx-mn)/mx:0.;c=mix(vec3(l),c,1.+(uVib-1.)*(1.-chroma));}\n' +
+        'c=mix(vec3(l),c,uSat);c=(c-.5)*uCon+.5;\n' +
         'vec2 d=vUv-.5;c*=1.-dot(d,d)*uVig*2.2;c*=1.-uScan*.5*step(.5,fract(vUv.y*uRes.y*.5));\n' +
         'gl_FragColor=vec4(max(c,0.),1.);}',
       depthTest: false, depthWrite: false
@@ -10959,7 +10973,7 @@ function ppBegin(sh) {
     ppW = w; ppH = h; ppMat.uniforms.uRes.value.set(w, h);
   }
   const u = ppMat.uniforms, t = sh.tint || [1, 1, 1];
-  u.uSat.value = sh.sat == null ? 1 : sh.sat; u.uCon.value = sh.con || 1; u.uBri.value = sh.bri || 1; u.uVig.value = sh.vig || 0;
+  u.uSat.value = sh.sat == null ? 1 : sh.sat; u.uVib.value = sh.vib || 0; u.uCon.value = sh.con || 1; u.uBri.value = sh.bri || 1; u.uVig.value = sh.vig || 0;
   u.uBloom.value = sh.bloom || 0; u.uPix.value = sh.pix || 1; u.uScan.value = sh.scan || 0; u.uTint.value.set(t[0], t[1], t[2]); u.tD.value = ppRT.texture;
   R.setRenderTarget(ppRT);
 }
@@ -12955,7 +12969,7 @@ function boot(aimg, simg, seed0) {
     setState, setMode, pick, teleport, newWorld, saveGame, cycleCam, toggleFly, breakBlock, placeBlock, target, giveItem, hurt, openInv, setCam(m) { camMode = m; },
     get chests() { return chests; }, openChest, closeChest, get equip() { return equip; }, armorPoints, canCraft, recipeFor, get invView() { return invView; }, set invView(v) { invView = v; }, renderInv, heightAt: (x, z) => W.heightAt(x, z), getBlock: (x, y, z) => W.getBlock(x, y, z),
     setBlock: (x, y, z, v) => { const r = setB(x, y, z, v); remeshNear(x, z); return r; }, startSwing, tick, layout, npcTick, npcReset, npcDamage, NpcBrain, openNpcMenu, closeNpcMenu, setNpcCommand, sendNpcChat,
-    get atlas() { return atlasImg; }, get chunkUni() { return chunkUni; }, get texPack() { return texPack; }, get mipped() { return atlasMip !== atlasTex; }
+    get shaders() { return SHADERS; }, set look(a) { if (a && a.yaw != null) { P.yaw = a.yaw; P.pitch = a.pitch; dayTime = a.time; } }, get atlas() { return atlasImg; }, get chunkUni() { return chunkUni; }, get texPack() { return texPack; }, get mipped() { return atlasMip !== atlasTex; }
   };
   requestAnimationFrame(t => { last = t; frame(t); });
 }
